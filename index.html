@@ -540,8 +540,8 @@ footer{background:linear-gradient(180deg,rgba(2,6,18,.94),rgba(2,6,18,.99)),url(
 /* Taller rail, slower travel: the bigger cards cover more ground per
    loop, so a longer duration keeps the same easy-to-read speed. */
 .trend-rail .rail-move{display:flex;gap:18px;width:max-content;padding:17px 9px;
-  animation:railMove 60s linear infinite}
-.trend-rail:hover .rail-move,.trend-rail:focus-within .rail-move{animation-play-state:paused}
+  animation:railMove 18s linear infinite !important;will-change:transform}
+
 @keyframes railMove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .rail-item{display:flex;align-items:center;gap:17px;flex:none;max-width:478px;text-align:left;
   background:#0d2a5c;color:#fff;
@@ -586,7 +586,7 @@ footer{background:linear-gradient(180deg,rgba(2,6,18,.94),rgba(2,6,18,.99)),url(
   .trend-rail .rail-dup{display:none}
 }
 </style>
-</head>
+<style id="rail-force-move">.trend-rail .rail-move{animation:railMove 18s linear infinite !important;animation-play-state:running !important;will-change:transform}@media(prefers-reduced-motion:reduce){.trend-rail .rail-move{animation:railMove 18s linear infinite !important;flex-wrap:nowrap !important;width:max-content !important}.trend-rail .rail-dup{display:flex !important}}</style></head>
 <body>
 <style>
 /* ---------- Filters + article grid ---------- */
