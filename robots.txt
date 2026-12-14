@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
 Sitemap: https://africaworldreport.com.ng/sitemap.xml
+Sitemap: https://africaworldreport.com.ng/news-sitemap.xml
