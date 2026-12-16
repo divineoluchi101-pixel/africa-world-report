@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540"><title>Nigeria national grid collapse, 16 December 2026 — AWR TV</title>
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1e3f"/><stop offset=".62" stop-color="#274b7a"/><stop offset="1" stop-color="#c75b12"/></linearGradient>
+<linearGradient id="bar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b3001b"/><stop offset="1" stop-color="#5c000e"/></linearGradient></defs>
+<rect width="960" height="540" fill="url(#sky)"/>
+<circle cx="812" cy="96" r="46" fill="#ffd84d" opacity=".9"/>
+<g stroke="#0a0f1c" stroke-width="7" fill="none" stroke-linecap="round">
+<path d="M120 430 L205 120 L290 430 M150 330 H260 M168 255 H242 M205 120 L120 175 M205 120 L290 175 M105 175 H305"/>
+<path d="M430 430 L505 155 L580 430 M455 345 H555 M472 275 H538 M505 155 L430 205 M505 155 L580 205 M415 205 H595"/>
+<path d="M0 150 Q240 235 480 175 T960 150" stroke-width="4"/><path d="M0 195 Q240 280 480 220 T960 195" stroke-width="4"/>
+<path d="M0 110 Q300 190 600 130 T960 105" stroke-width="3"/></g>
+<g fill="#101a2e"><rect x="640" y="330" width="250" height="100" rx="8"/><rect x="665" y="285" width="26" height="50"/><rect x="720" y="285" width="26" height="50"/><rect x="775" y="285" width="26" height="50"/><rect x="830" y="285" width="26" height="50"/></g>
+<g fill="#ffd84d"><circle cx="678" cy="278" r="8"/><circle cx="733" cy="278" r="8"/><circle cx="788" cy="278" r="8"/><circle cx="843" cy="278" r="8"/></g>
+<rect y="430" width="960" height="110" fill="#0a0f1c"/>
+<rect y="392" width="960" height="76" fill="url(#bar)" opacity=".96"/>
+<text x="36" y="428" font-family="Arial,Helvetica,sans-serif" font-size="40" font-weight="900" fill="#ffffff">NATIONAL GRID COLLAPSES AGAIN</text>
+<text x="36" y="458" font-family="Arial,Helvetica,sans-serif" font-size="24" font-weight="700" fill="#ffd84d">Generation crashes to almost zero · Nationwide blackout</text>
+</svg>
