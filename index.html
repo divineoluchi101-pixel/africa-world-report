@@ -405,7 +405,20 @@ footer{background:linear-gradient(180deg,rgba(2,6,18,.94),rgba(2,6,18,.99)),url(
 /* ===== Free language selector (header) — glossy pill; choosing a language
    is a plain outbound link to Google Translate's public translated copy of
    the site. No translator script loads on this page. ===== */
-.topstrip{background:linear-gradient(90deg,#020612,#0a2350 55%,#3d0a0a);border-bottom:1px solid rgba(242,183,5,.55)}
+/* awr-sticky-header: date/translator through trending bar + nav stay fixed */
+.topstrip{position:sticky;top:0;z-index:70;height:60px;background:linear-gradient(90deg,#020612,#0a2350 55%,#3d0a0a);border-bottom:1px solid rgba(242,183,5,.55);box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.topstrip .wrap{height:100%;align-items:center;padding-top:0;padding-bottom:0}
+.masthead{position:sticky;top:60px;z-index:69}
+.masthead .wrap,.masthead .logo,.masthead .brand .awr{transition:all .25s ease}
+body.awr-compact .masthead .wrap{padding-top:6px;padding-bottom:6px;gap:10px}
+body.awr-compact .masthead .logo{width:48px;height:48px}
+body.awr-compact .masthead .brand .awr{font-size:1.9rem;line-height:1}
+body.awr-compact .masthead .full,body.awr-compact .masthead .tagline,body.awr-compact .globe-wrap{display:none}
+body.awr-compact .masthead .actions .btn{padding:7px 14px;font-size:.85rem}
+.ticker{position:sticky;top:122px;z-index:68;height:44px}
+.nav{position:sticky;top:166px;z-index:67}
+html{scroll-padding-top:240px}
+@media(max-width:820px){.topstrip{height:46px}.masthead{top:46px}body.awr-compact .masthead .wrap{padding-top:5px;padding-bottom:5px}body.awr-compact .masthead .logo{width:42px;height:42px}body.awr-compact .masthead .brand .awr{font-size:1.55rem}body.awr-compact .masthead .actions{display:none}.ticker{top:98px}.nav{top:142px}html{scroll-padding-top:205px}}
 .topstrip .wrap{align-items:center}
 .topstrip .strip-note{margin-left:auto}
 .lang-picker{position:relative;display:inline-flex;align-items:center;gap:8px;flex:none;margin-left:auto;
@@ -1915,6 +1928,6 @@ go();window.addEventListener("pageshow",go);
 if("IntersectionObserver" in window){new IntersectionObserver(function(e){m.style.animationPlayState=e[0].isIntersecting&&!document.hidden?"running":"paused";},{threshold:.05}).observe(m);}
 document.addEventListener("visibilitychange",function(){if(!document.hidden)go();});})();
 </script>
-<script>/* awr-strip-date: always show today (Lagos) in top strip */(function(){var e=document.getElementById('stripDate');if(e){try{e.textContent=new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Lagos'}).format(new Date())}catch(_){}}})();</script>
+<script>/* awr-sticky-header compact on scroll */(function(){var f=function(){document.body.classList.toggle('awr-compact',window.scrollY>24)};window.addEventListener('scroll',f,{passive:true});f()})();</script><script>/* awr-strip-date: always show today (Lagos) in top strip */(function(){var e=document.getElementById('stripDate');if(e){try{e.textContent=new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Lagos'}).format(new Date())}catch(_){}}})();</script>
 </body>
 </html>
