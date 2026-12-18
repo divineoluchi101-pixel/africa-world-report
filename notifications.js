@@ -1,3 +1,4 @@
+/* v19 red-unread-badge: red number on Free alerts button + unread list in panel + navigator.setAppBadge(count) for installed AWR TV News icon where supported (Android Chrome: OS dot while notification unread; in-app number always). Unread = new feed updates not yet opened; opening exact article/section or tapping its notification marks it read; Mark all read clears. First v19 run seeds latest 5 updates as unread (no old-story flood). */
 /* v18 add-us-on-google-favorites-fallback: Joshua tapped Add us on Google and Google showed No results. Cause: (1) Google renamed Preferred Sources to Favorites on 2026-12-01 — current official deeplink is https://www.google.com/preferences/favorites?q=africaworldreport.com.ng (old /preferences/source is stale); (2) eligibility is Google-controlled with NO sign-up/application — only domain/subdomain sites that Google itself lists in the Favorites tool can be added, sources not updated regularly may be unavailable, and a button/deeplink cannot create eligibility. AWR is a domain publishing daily, so structural rule is met, but Google has not listed it yet (No results). Fix: button now opens an honest panel — primary current Favorites deeplink, plain No-results explanation, and working follow alternatives that never dead-end (Free alerts, Install AWR TV News app, Find us on Google Search site: search, YouTube bell, RSS). Never claim AWR is addable/ranked on Google until Joshua sees it in the Favorites tool and ticks it. Recheck eligibility weekly; when listed, panel primary link completes the add. v16 add-us-on-google: visible white "Add us on Google" pill above Install (bottom-left stack, rises above sticky subscribe bar) linking to Google's official Preferred Sources deeplink https://www.google.com/preferences/favorites?q=africaworldreport.com.ng — reader taps Add/confirm there so AWR can appear more in their Google Top Stories/Search; also linked in Free alerts panel + subscribe.html. Eligibility is Google-controlled (domain must appear in source preferences tool); never claim guaranteed ranking. v15 install-button-visible: Install button forced visible (!important display/visibility/opacity, top z-index), clear bottom-left position above Free alerts, larger label; cache-busted v15 on all pages (Joshua refreshed and saw no Install button — stale HTML/JS cache). v14 install-then-notifications: professional two-step flow — install success (appinstalled / accepted prompt / manual continue / first standalone app open) pops Step 2 Turn on notifications; Allow clears to Successful; Not now snoozes; denied shows settings guidance. v13 install-app: Install AWR TV News web-app button/prompt (beforeinstallprompt, fallback instructions, hidden when installed/standalone); manifest name/short_name AWR TV News, spherical PNG icons. v12 every-update: each feed.xml update alerts separately with its topic + exact link (awr-sw.js). OneSignal instant send per update is an autopilot step (see NOTES.md) — no API key in site code. v11 PNG icon: OneSignal sends must use PNG spherical logo (notification-icon-256.png / dashboard upload), never SVG (Android shows A/bell). awr-sw.js rewrites showNotification icon/badge to embedded PNG. */
 /* AWR free phone alerts (2026-12-18, v10 spherical logo + exact deep links + OneSignal instant push)
    Native browser notifications only — NO follow.it, NO email form, NO
@@ -198,6 +199,14 @@
     + '#awrGooglePanel .gprimary{background:#4285f4;border-color:#4285f4;color:#fff;font-size:15px}'
     + '#awrGooglePanel .small{font-size:12px;color:#52627d}'
     + 'body.awr-subbar-on #awrGooglePanel{bottom:calc(230px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 252px)}'
+    + '#awrNotifyBtn .awrUnreadBadge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;margin-left:8px;border-radius:999px;background:#ff1a1a;color:#fff;border:2px solid #fff;font:900 13px Arial,sans-serif;line-height:1;vertical-align:middle;box-shadow:0 2px 8px rgba(0,0,0,.45)}'
+    + '#awrUnreadBox{background:#fff1f1;border:2px solid #ff1a1a;border-radius:14px;padding:12px;margin:0 0 14px}'
+    + '#awrUnreadBox h3{margin:0 0 8px;font-size:16px;color:#b3001b}'
+    + '#awrUnreadBox ul{margin:0;padding:0;list-style:none}'
+    + '#awrUnreadBox li{margin:8px 0;font-size:14px;line-height:1.4}'
+    + '#awrUnreadBox a{color:#0a2350;font-weight:800;text-decoration:none}'
+    + '#awrUnreadBox a:hover{text-decoration:underline}'
+    + '#awrMarkAllRead{width:100%;background:#ff1a1a;color:#fff;border:0;border-radius:10px;padding:10px;font-weight:900;font-size:14px;cursor:pointer;margin-top:10px}'
     + '@media(prefers-reduced-motion:reduce){#awrNotifyBtn,#awrNotifyPanel,#awrInstallBtn,#awrInstallPanel,#awrGoogleBtn,#awrGooglePanel{transition:none}}';
   var style = document.createElement('style');
   style.textContent = css;
@@ -432,6 +441,185 @@
     var until = parseInt(lsGet('awr-notif-snooze-until') || '0', 10);
     return until && Date.now() < until;
   }
+
+  /* RED UNREAD COUNT v19 (Joshua 2026-12-18): red number inside the app
+     on the Free alerts button + unread list in the panel, and the same
+     count on the installed AWR TV News home-screen icon via the Badging
+     API where the phone supports it. Android Chrome does not support a
+     numeric web-app badge — Android shows its own dot on the installed
+     icon while a notification is unread (some launchers add a count);
+     the in-app red number always shows. An update is unread until its
+     exact article/section is opened, its notification is tapped, or
+     Mark all read is tapped. */
+  var unreadItems = [];
+  var readKeys = [];
+  try { unreadItems = JSON.parse(lsGet('awr-unread-items-v1') || '[]'); } catch (e) { unreadItems = []; }
+  try { readKeys = JSON.parse(lsGet('awr-read-alert-keys-v1') || '[]'); } catch (e) { readKeys = []; }
+  if (!Array.isArray(unreadItems)) unreadItems = [];
+  if (!Array.isArray(readKeys)) readKeys = [];
+  function escHtml(t) {
+    return String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function saveUnread() {
+    lsSet('awr-unread-items-v1', JSON.stringify(unreadItems.slice(0, 99)));
+    lsSet('awr-read-alert-keys-v1', JSON.stringify(readKeys.slice(-300)));
+  }
+  function applyPageBadge() {
+    try {
+      if ('setAppBadge' in navigator) {
+        if (unreadItems.length) navigator.setAppBadge(unreadItems.length).catch(function () {});
+        else if ('clearAppBadge' in navigator) navigator.clearAppBadge().catch(function () {});
+      }
+    } catch (e) {}
+  }
+  function syncUnreadToSW() {
+    try {
+      if (!('serviceWorker' in navigator)) return;
+      navigator.serviceWorker.ready.then(function (reg) {
+        var worker = reg.active || navigator.serviceWorker.controller;
+        if (worker) worker.postMessage({ type: 'awr-sync-unread', items: unreadItems, readKeys: readKeys });
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  function renderUnread() {
+    unreadItems = unreadItems.filter(function (i) { return i && i.key && readKeys.indexOf(i.key) === -1; })
+      .sort(function (a, b) { return (b.when || 0) - (a.when || 0); }).slice(0, 99);
+    var label = btn.dataset.label || '🔔 Free alerts';
+    btn.innerHTML = escHtml(label) + (unreadItems.length
+      ? '<span class="awrUnreadBadge" aria-hidden="true">' + (unreadItems.length > 99 ? '99+' : unreadItems.length) + '</span>' : '');
+    btn.setAttribute('aria-label', label + (unreadItems.length
+      ? ' — ' + unreadItems.length + ' unread update' + (unreadItems.length === 1 ? '' : 's') : ''));
+    var box = document.getElementById('awrUnreadBox');
+    if (!unreadItems.length) { if (box) box.remove(); }
+    else {
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'awrUnreadBox';
+        panel.insertBefore(box, panel.firstChild ? panel.firstChild.nextSibling : null);
+      }
+      box.innerHTML = '<h3>🔴 ' + unreadItems.length + ' unread update' + (unreadItems.length === 1 ? '' : 's') + '</h3><ul>'
+        + unreadItems.slice(0, 10).map(function (i) {
+            return '<li><a href="' + escHtml(i.url || '/') + '" data-awr-unread-key="' + escHtml(i.key) + '">'
+              + escHtml(i.title || 'AWR TV News update') + '</a></li>';
+          }).join('')
+        + '</ul><button id="awrMarkAllRead" type="button">Mark all read</button>';
+      var all = box.querySelector('#awrMarkAllRead');
+      if (all) all.addEventListener('click', function () { markAllUnreadRead(); });
+    }
+    saveUnread();
+    applyPageBadge();
+  }
+  function markUnreadRead(match) {
+    var before = unreadItems.length;
+    unreadItems = unreadItems.filter(function (i) {
+      var hit = (match.key && i.key === match.key) || (match.url && i.url === match.url);
+      if (hit && readKeys.indexOf(i.key) === -1) readKeys.push(i.key);
+      return !hit;
+    });
+    if (unreadItems.length !== before) {
+      renderUnread();
+      try {
+        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+          navigator.serviceWorker.controller.postMessage({ type: 'awr-mark-read', key: match.key || '', url: match.url || '' });
+        }
+      } catch (e) {}
+    }
+  }
+  function markAllUnreadRead() {
+    unreadItems.forEach(function (i) { if (readKeys.indexOf(i.key) === -1) readKeys.push(i.key); });
+    unreadItems = [];
+    renderUnread();
+    try {
+      if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({ type: 'awr-mark-read', all: true });
+      }
+    } catch (e) {}
+  }
+  function urlPathHash(u) {
+    try { var x = new URL(u, window.location.origin); return x.pathname + x.hash; } catch (e) { return ''; }
+  }
+  function markCurrentPageRead() {
+    var here = window.location.pathname + window.location.hash;
+    unreadItems.slice().forEach(function (i) {
+      if (urlPathHash(i.url) === here) markUnreadRead({ key: i.key });
+    });
+  }
+  function mergeUnread(items) {
+    var have = {};
+    unreadItems.forEach(function (i) { have[i.key] = 1; });
+    (items || []).forEach(function (i) {
+      if (i && i.key && !have[i.key] && readKeys.indexOf(i.key) === -1) {
+        unreadItems.push(i); have[i.key] = 1;
+      }
+    });
+    renderUnread();
+  }
+  function checkUnreadFeed() {
+    return fetch('/feed.xml?unread=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.text(); })
+      .then(function (xml) {
+        var doc = new DOMParser().parseFromString(xml, 'text/xml');
+        var nodes = doc.querySelectorAll('item');
+        var items = [];
+        nodes.forEach(function (n) {
+          function txt(tag) { var el = n.querySelector(tag); return el ? el.textContent.trim() : ''; }
+          var title = txt('title'), link = txt('link');
+          if (!title || !link) return;
+          items.push({ key: 'awr-' + (txt('guid') || link) + '|' + title, title: title,
+            url: link, when: Date.parse(txt('pubDate')) || Date.now() });
+        });
+        if (!items.length) return;
+        items.sort(function (a, b) { return b.when - a.when; });
+        var known = null;
+        try { known = JSON.parse(lsGet('awr-known-alert-keys-v1') || 'null'); } catch (e) {}
+        if (!Array.isArray(known)) {
+          /* First v19 run: latest 5 updates count as unread, older ones
+             are baseline only — no flood of old stories. */
+          mergeUnread(items.slice(0, 5));
+          known = items.map(function (i) { return i.key; });
+        } else {
+          mergeUnread(items.filter(function (i) { return known.indexOf(i.key) === -1; }));
+          items.forEach(function (i) { if (known.indexOf(i.key) === -1) known.push(i.key); });
+        }
+        lsSet('awr-known-alert-keys-v1', JSON.stringify(known.slice(-300)));
+        markCurrentPageRead();
+        syncUnreadToSW();
+      }).catch(function () {});
+  }
+  btn.dataset.label = ('Notification' in window && Notification.permission === 'granted') ? '✅ Alerts ON' : '🔔 Free alerts';
+  renderUnread();
+  markCurrentPageRead();
+  checkUnreadFeed();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) checkUnreadFeed(); });
+  setInterval(checkUnreadFeed, 15 * 60 * 1000);
+  window.addEventListener('hashchange', markCurrentPageRead);
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    var key = a.getAttribute('data-awr-unread-key');
+    if (key) { markUnreadRead({ key: key }); return; }
+    var dest = urlPathHash(a.href);
+    unreadItems.slice().forEach(function (i) {
+      if (urlPathHash(i.url) === dest) markUnreadRead({ key: i.key });
+    });
+  }, true);
+  try {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'awr-unread') mergeUnread(e.data.items || []);
+      });
+      navigator.serviceWorker.ready.then(function (reg) {
+        var worker = reg.active || navigator.serviceWorker.controller;
+        if (!worker || !window.MessageChannel) return;
+        var channel = new MessageChannel();
+        channel.port1.onmessage = function (e) {
+          if (e.data && e.data.type === 'awr-unread') mergeUnread(e.data.items || []);
+        };
+        worker.postMessage({ type: 'awr-get-unread' }, [channel.port2]);
+      }).catch(function () {});
+    }
+  } catch (e) {}
   function setStepBadge(text) {
     var b = document.getElementById('awrNotifyStep');
     if (b) b.textContent = text;
@@ -582,7 +770,8 @@
   var successTimer = null;
   function showSuccess() {
     panel.innerHTML = '<div class="success" role="status" aria-live="polite"><div class="tick">✅</div><h2>Successful</h2><p>Phone alerts are ON for this phone.</p><div class="codes" id="awrWelcomeCodes">🎯 Loading today\u2019s Safest Legs codes\u2026</div><p class="small">Analysis only — no guaranteed win, 18+ only. <a href="https://africaworldreport.com.ng/#safest-legs">See today\u2019s matches</a></p></div>';
-    btn.textContent = '✅ Alerts ON';
+    btn.dataset.label = '✅ Alerts ON';
+    renderUnread();
     lsSet('awr-notif-after-install', 'done');
     clearTimeout(successTimer);
     successTimer = setTimeout(function () { toggle(false); }, 9000);
@@ -650,6 +839,7 @@
   });
 
   function toggle(open) {
+    if (open) { renderUnread(); checkUnreadFeed(); }
     panel.hidden = !open;
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
   }

@@ -17,7 +17,22 @@ try {
     options = options || {};
     options.icon = AWR_ICON_PNG;
     options.badge = AWR_BADGE_PNG;
-    return _awrShow.call(this, title, options);
+    var shown = _awrShow.call(this, title, options);
+    /* Red unread badge (Joshua 2026-12-18): every update notification adds
+       one unread item and sets the installed-app icon badge count where
+       the phone supports the Badging API. The welcome-codes alert is not
+       counted (the reader is already in the app when it appears). */
+    if (!/^awr-welcome/.test(options.tag || '')) {
+      shown = shown.then(function () {
+        return addUnreadItems([{
+          key: options.tag || (title + '|' + ((options.data && options.data.url) || '')),
+          title: title,
+          url: unreadUrlFor(title, options),
+          when: options.timestamp || Date.now()
+        }]);
+      }).catch(function () {});
+    }
+    return shown;
   };
 } catch (e) {}
 /* Serve real PNG bytes at the icon/badge URLs for browsers with this worker
@@ -102,6 +117,75 @@ function openExact(url) {
    old stories), after that every unseen item alerts (max 10 per check, the
    rest stay unseen for the next check). */
 var SEEN_KEY = 'https://africaworldreport.com.ng/__awr_seen_alerts__';
+/* RED UNREAD BADGE v19 (Joshua 2026-12-18): unread updates are stored in
+   Cache Storage so the service worker (push/periodic checks, app closed)
+   and the page (in-app red count) share one count. setAppBadge puts the
+   red number on the installed AWR TV News icon where supported (iOS Home
+   Screen web apps, desktop Chrome/Edge/ChromeOS). Chrome on Android does
+   not support numeric Badging API — Android itself shows a dot on the
+   installed app icon while a notification is unread, and some launchers
+   show their own count; the in-app red count always shows the number.
+   CACHE name is deliberately unchanged so seen/unread state survives. */
+var UNREAD_KEY = 'https://africaworldreport.com.ng/__awr_unread_alerts__';
+function readUnread() {
+  return caches.open(CACHE).then(function (cache) { return cache.match(UNREAD_KEY); })
+    .then(function (r) { return r ? r.text() : '[]'; })
+    .then(function (t) { try { var v = JSON.parse(t); return Array.isArray(v) ? v : []; } catch (e) { return []; } })
+    .catch(function () { return []; });
+}
+function applyAppBadge(count) {
+  try {
+    if (self.navigator && 'setAppBadge' in self.navigator) {
+      return count > 0 ? self.navigator.setAppBadge(count).catch(function () {})
+        : (self.navigator.clearAppBadge ? self.navigator.clearAppBadge().catch(function () {}) : Promise.resolve());
+    }
+  } catch (e) {}
+  return Promise.resolve();
+}
+function writeUnread(items) {
+  items = items.slice(-99);
+  return caches.open(CACHE)
+    .then(function (cache) { return cache.put(UNREAD_KEY, new Response(JSON.stringify(items))); })
+    .then(function () { return applyAppBadge(items.length); })
+    .then(function () {
+      return clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+        list.forEach(function (c) { try { c.postMessage({ type: 'awr-unread', items: items }); } catch (e) {} });
+      });
+    })
+    .then(function () { return items; })
+    .catch(function () { return items; });
+}
+function addUnreadItems(newItems) {
+  if (!newItems || !newItems.length) return readUnread();
+  return readUnread().then(function (items) {
+    var have = {};
+    items.forEach(function (i) { have[i.key] = 1; });
+    newItems.forEach(function (i) {
+      if (i && i.key && !have[i.key]) { items.push(i); have[i.key] = 1; }
+    });
+    items.sort(function (a, b) { return (b.when || 0) - (a.when || 0); });
+    return writeUnread(items);
+  });
+}
+function markUnreadRead(match) {
+  return readUnread().then(function (items) {
+    var kept = items.filter(function (i) {
+      if (match.all) return false;
+      if (match.key && i.key === match.key) return false;
+      if (match.keys && match.keys.indexOf(i.key) !== -1) return false;
+      if (match.url && i.url === match.url) return false;
+      if (match.title && i.title === match.title) return false;
+      return true;
+    });
+    return kept.length === items.length ? items : writeUnread(kept);
+  });
+}
+function unreadUrlFor(title, options) {
+  var data = (options && options.data) || {};
+  if (data.url) return alertUrl({ title: title, link: data.url });
+  var target = exactTarget({ title: title, body: (options && options.body) || '', data: data });
+  return target || self.location.origin + '/';
+}
 function decodeEntities(t) {
   return (t || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
     .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
@@ -163,7 +247,14 @@ function checkFeed(notifyFirst) {
             var mark = firstRun ? items.map(function (i) { return i.key; })
               : seen.concat(toNotify.map(function (i) { return i.key; }));
             return cache.put(SEEN_KEY, new Response(JSON.stringify(mark.slice(-200)))).then(function () {
-              if (!canNotify || !toNotify.length) return null;
+              if (!toNotify.length) return null;
+              if (!canNotify) {
+                /* No notification permission: still count these as unread
+                   for the red in-app / app-icon badge. */
+                return addUnreadItems(toNotify.map(function (item) {
+                  return { key: 'awr-' + item.key, title: item.title, url: alertUrl(item), when: item.when || Date.now() };
+                }));
+              }
               /* Oldest first so the newest topic sits on top of the tray. */
               return toNotify.slice().reverse().reduce(function (chain, item) {
                 return chain.then(function () { return notifyItem(item); });
@@ -177,7 +268,11 @@ function checkFeed(notifyFirst) {
 }
 
 self.addEventListener('install', function () { self.skipWaiting(); });
-self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
+self.addEventListener('activate', function (e) {
+  e.waitUntil(self.clients.claim().then(function () {
+    return readUnread().then(function (items) { return applyAppBadge(items.length); });
+  }));
+});
 self.addEventListener('periodicsync', function (e) {
   if (e.tag === 'awr-feed-check') e.waitUntil(checkFeed(false));
 });
@@ -185,9 +280,24 @@ self.addEventListener('sync', function (e) {
   if (e.tag === 'awr-feed-check') e.waitUntil(checkFeed(false));
 });
 self.addEventListener('message', function (e) {
-  if (e.data && e.data.type === 'awr-check-feed') e.waitUntil(checkFeed(!!e.data.notifyFirst));
+  if (!e.data) return;
+  if (e.data.type === 'awr-check-feed') e.waitUntil(checkFeed(!!e.data.notifyFirst));
+  else if (e.data.type === 'awr-get-unread') {
+    e.waitUntil(readUnread().then(function (items) {
+      if (e.ports && e.ports[0]) e.ports[0].postMessage({ type: 'awr-unread', items: items });
+      return applyAppBadge(items.length);
+    }));
+  } else if (e.data.type === 'awr-mark-read') {
+    e.waitUntil(markUnreadRead(e.data));
+  } else if (e.data.type === 'awr-sync-unread') {
+    /* Page detected new feed items / reads: merge, honouring page reads. */
+    e.waitUntil(markUnreadRead({ keys: e.data.readKeys || [] })
+      .then(function () { return addUnreadItems(e.data.items || []); }));
+  }
 });
 self.addEventListener('notificationclick', function (e) {
+  /* Tapping the notification reads that update: red count goes down. */
+  e.waitUntil(markUnreadRead({ key: e.notification.tag || '', title: e.notification.title || '' }));
   var target = exactTarget(e.notification);
   if (!target) return; /* OneSignal handles its own exact launch URL. */
   if (e.notification.data && e.notification.data.url) {
