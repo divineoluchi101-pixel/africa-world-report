@@ -1,4 +1,4 @@
-/* v12 every-update: each feed.xml update alerts separately with its topic + exact link (awr-sw.js). OneSignal instant send per update is an autopilot step (see NOTES.md) — no API key in site code. v11 PNG icon: OneSignal sends must use PNG spherical logo (notification-icon-256.png / dashboard upload), never SVG (Android shows A/bell). awr-sw.js rewrites showNotification icon/badge to embedded PNG. */
+/* v13 install-app: Install AWR TV News web-app button/prompt (beforeinstallprompt, fallback instructions, hidden when installed/standalone); manifest name/short_name AWR TV News, spherical PNG icons. v12 every-update: each feed.xml update alerts separately with its topic + exact link (awr-sw.js). OneSignal instant send per update is an autopilot step (see NOTES.md) — no API key in site code. v11 PNG icon: OneSignal sends must use PNG spherical logo (notification-icon-256.png / dashboard upload), never SVG (Android shows A/bell). awr-sw.js rewrites showNotification icon/badge to embedded PNG. */
 /* AWR free phone alerts (2026-12-18, v10 spherical logo + exact deep links + OneSignal instant push)
    Native browser notifications only — NO follow.it, NO email form, NO
    redirect, NO install page, NO security-check page. Tapping "Turn on
@@ -164,8 +164,20 @@
     + '#awrNotifyPanel a{color:#b3001b;font-weight:700}'
     + 'body.awr-subbar-on #awrNotifyBtn{bottom:calc(72px + env(safe-area-inset-bottom,0px))}'
     + 'body.awr-subbar-on #awrNotifyPanel{bottom:calc(126px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 148px)}'
-    + '@media(max-width:820px){#awrNotifyBtn{padding:10px 14px;font-size:13px}}'
-    + '@media(prefers-reduced-motion:reduce){#awrNotifyBtn,#awrNotifyPanel{transition:none}}';
+    + '#awrInstallBtn{position:fixed;left:14px;bottom:calc(62px + env(safe-area-inset-bottom,0px));transition:bottom .35s ease;z-index:9998;display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#0a2350,#07122e);color:#fff;border:2px solid #f5c542;border-radius:999px;padding:7px 14px 7px 8px;font:800 14px Arial,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:pointer}'
+    + '#awrInstallBtn img{width:30px;height:30px;border-radius:50%;display:block}'
+    + '#awrInstallBtn:hover{filter:brightness(1.15)}'
+    + '#awrInstallPanel{position:fixed;left:14px;bottom:calc(116px + env(safe-area-inset-bottom,0px));transition:bottom .35s ease;max-height:calc(100dvh - 138px);overflow:auto;z-index:9999;width:min(340px,calc(100vw - 28px));background:#fffdf4;color:#10233f;border:2px solid #f5c542;border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.4);padding:18px;font-family:Arial,sans-serif}'
+    + '#awrInstallPanel h2{margin:0 28px 8px 0;font-size:19px;color:#0a2350}'
+    + '#awrInstallPanel p{margin:0 0 12px;font-size:14px;line-height:1.5}'
+    + '#awrInstallPanel .applogo{width:72px;height:72px;border-radius:50%;display:block;margin:0 auto 10px}'
+    + '#awrInstallNow{width:100%;background:#0a2350;color:#fff;border:2px solid #f5c542;border-radius:12px;padding:14px 16px;font-weight:800;font-size:15px;cursor:pointer}'
+    + '#awrInstallClose{position:absolute;top:8px;right:12px;background:none;border:0;font-size:22px;cursor:pointer;color:#10233f}'
+    + '#awrInstallPanel .small{font-size:12px;color:#52627d}'
+    + 'body.awr-subbar-on #awrInstallBtn{bottom:calc(120px + env(safe-area-inset-bottom,0px))}'
+    + 'body.awr-subbar-on #awrInstallPanel{bottom:calc(174px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 196px)}'
+    + '@media(max-width:820px){#awrNotifyBtn{padding:10px 14px;font-size:13px}#awrInstallBtn{font-size:13px;padding:6px 12px 6px 7px}#awrInstallBtn img{width:27px;height:27px}}'
+    + '@media(prefers-reduced-motion:reduce){#awrNotifyBtn,#awrNotifyPanel,#awrInstallBtn,#awrInstallPanel{transition:none}}';
   var style = document.createElement('style');
   style.textContent = css;
   document.head.appendChild(style);
@@ -187,12 +199,84 @@
     + '<button id="awrNotifyClose" type="button" aria-label="Close">×</button>'
     + '<h2>Get AWR alerts free 🔔</h2>'
     + '<p>Daily bulletin, trending stories and football — including our Safest Legs (about 2.5 odds) — as notifications on your phone. Free forever. No spam.</p>'
-    + '<p class="noinstall">✅ Stay on this site: no email form, no install, no security-check page. Just tap the button and allow notifications.</p>'
+    + '<p class="noinstall">✅ Stay on this site: no email form, no security-check page. Just tap the button and allow notifications.</p>'
     + '<button id="awrNotifyOn" type="button">🔔 Turn on phone alerts</button>'
     + '<p id="awrNotifyStatus" role="status" aria-live="polite"></p>'
     + '<p class="small">Your phone will ask “Allow notifications?” — tap Allow. You can turn alerts off anytime in your browser/site settings. Football codes are analysis only — no guaranteed win, 18+ only, never stake money you cannot afford to lose.</p>'
     + '<p class="small">More ways: <a href="/subscribe.html">how alerts work</a> · <a href="https://www.youtube.com/@AWRTVNews?sub_confirmation=1" target="_blank" rel="noopener">AWR TV YouTube bell</a> · <a href="/feed.xml">RSS feed</a></p>';
   document.body.appendChild(panel);
+
+  /* Install web app (Joshua 2026-12-18): one-tap place to install the
+     AWR TV News web app on the phone. Uses beforeinstallprompt where the
+     browser offers it (Chrome/Android); otherwise shows short manual
+     steps (iPhone Safari Share -> Add to Home Screen; Android menu ->
+     Install app/Add to Home screen). Hidden when already installed /
+     running standalone. Spherical logo + name "AWR TV News" (manifest). */
+  (function () {
+    var standalone = false;
+    try {
+      standalone = window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true;
+    } catch (e) {}
+    if (standalone) return;
+    var deferredPrompt = null;
+    var installBtn = document.createElement('button');
+    installBtn.id = 'awrInstallBtn';
+    installBtn.type = 'button';
+    installBtn.setAttribute('aria-haspopup', 'dialog');
+    installBtn.setAttribute('aria-expanded', 'false');
+    installBtn.innerHTML = '<img src="/awr-logo-spherical.svg?v=20261218-spherical-logo-v10" alt="">📲 Install AWR TV News app';
+    document.body.appendChild(installBtn);
+    var installPanel = document.createElement('div');
+    installPanel.id = 'awrInstallPanel';
+    installPanel.setAttribute('role', 'dialog');
+    installPanel.setAttribute('aria-label', 'Install the AWR TV News web app');
+    installPanel.hidden = true;
+    var isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent || '');
+    installPanel.innerHTML = ''
+      + '<button id="awrInstallClose" type="button" aria-label="Close">×</button>'
+      + '<img class="applogo" src="/awr-logo-spherical.svg?v=20261218-spherical-logo-v10" alt="AWR TV News logo">'
+      + '<h2 style="text-align:center">AWR TV News</h2>'
+      + '<p style="text-align:center">Install the free AWR TV News web app on your phone — daily bulletin, trending stories and football, one tap from your home screen. No app store, no payment.</p>'
+      + '<button id="awrInstallNow" type="button">📲 Install app now</button>'
+      + '<p class="small" id="awrInstallHelp">' + (isIOS
+          ? 'On iPhone: tap Share, then “Add to Home Screen”, then Add. The AWR TV News logo will appear on your home screen.'
+          : 'If the install box does not appear, tap your browser menu (⋮), then “Install app” or “Add to Home screen”.') + '</p>';
+    document.body.appendChild(installPanel);
+    function setInstallOpen(open) {
+      installPanel.hidden = !open;
+      installBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    installBtn.addEventListener('click', function () { setInstallOpen(installPanel.hidden); });
+    installPanel.querySelector('#awrInstallClose').addEventListener('click', function () { setInstallOpen(false); });
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+    window.addEventListener('appinstalled', function () {
+      deferredPrompt = null;
+      installBtn.remove();
+      installPanel.remove();
+    });
+    installPanel.querySelector('#awrInstallNow').addEventListener('click', function () {
+      if (!deferredPrompt) {
+        var help = installPanel.querySelector('#awrInstallHelp');
+        help.textContent = isIOS
+          ? 'On iPhone: tap Share, then “Add to Home Screen”, then Add. The AWR TV News logo will appear on your home screen.'
+          : 'Tap your browser menu (⋮) at the top, then “Install app” or “Add to Home screen”, then Install/Add. The AWR TV News logo will appear on your home screen.';
+        help.style.fontWeight = '700';
+        return;
+      }
+      var promptEvent = deferredPrompt;
+      deferredPrompt = null;
+      promptEvent.prompt();
+      if (promptEvent.userChoice) {
+        promptEvent.userChoice.then(function (choice) {
+          if (choice && choice.outcome === 'accepted') setInstallOpen(false);
+        }).catch(function () {});
+      }
+    });
+  })();
 
   /* Joshua positioning (2026-12-18): Free alerts rests low at bottom-left;
      when scrolling brings up the sticky "Subscribe to AWR TV — free" bar,
