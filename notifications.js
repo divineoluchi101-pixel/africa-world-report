@@ -352,7 +352,7 @@
   centerBackdrop.id = 'awrCenterBackdrop';
   centerBackdrop.hidden = true;
   document.body.appendChild(centerBackdrop);
-  function showCenterBackdrop(on) { centerBackdrop.hidden = !on; }
+  function showCenterBackdrop(on) { centerBackdrop.hidden = !on; try { document.body.style.overflow = on ? 'hidden' : ''; } catch (e) {} }
   window.__awrShowCenterBackdrop = showCenterBackdrop;
   centerBackdrop.addEventListener('click', function () {
     var ip = document.getElementById('awrInstallPanel');
