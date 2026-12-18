@@ -1,4 +1,4 @@
-/* AWR free phone alerts (2026-12-18, v8 OneSignal instant push + circular logo)
+/* AWR free phone alerts (2026-12-18, v9 exact deep links + OneSignal instant push + circular logo)
    Native browser notifications only — NO follow.it, NO email form, NO
    redirect, NO install page, NO security-check page. Tapping "Turn on
    phone alerts" asks the phone/browser for notification permission and
@@ -16,6 +16,75 @@
    get today's codes once when they next open the site. No mass or
    unsolicited sending is possible or attempted. */
 (function () {
+  /* Exact notification deep links (Joshua 2026-12-18): football/Safest
+     alerts land straight on #safest-legs, never homepage top; every other
+     alert lands on its exact article/update. The homepage is heavy and
+     late-loading media can shift layout on mobile, so re-scroll to the
+     hash target as the page settles (cancelled if the reader scrolls). */
+  var SAFEST_URL = 'https://africaworldreport.com.ng/#safest-legs';
+  var FOOTBALL_NEWS_URL = 'https://africaworldreport.com.ng/#football-news';
+  function isSafestAlertText(text) {
+    return /safest\s*legs|bet9ja|sportybet|betking/i.test(text || '');
+  }
+  function isFootballNewsText(text) {
+    return /football\s+news/i.test(text || '');
+  }
+  function exactAlertUrl(raw, title, body) {
+    var text = (title || '') + ' ' + (body || '');
+    var u = null;
+    try { if (raw) u = new URL(raw, window.location.origin); } catch (e) {}
+    var isHome = !u || (u.origin === window.location.origin &&
+      (u.pathname === '/' || u.pathname === '/index.html') && !u.hash);
+    if (isHome && isSafestAlertText(text)) return SAFEST_URL;
+    if (isHome && isFootballNewsText(text)) return FOOTBALL_NEWS_URL;
+    return u ? u.href : '';
+  }
+  var deepLinkTimers = [];
+  function cancelDeepLinkScroll() {
+    deepLinkTimers.forEach(function (t) { clearTimeout(t); });
+    deepLinkTimers = [];
+  }
+  function headerOffset() {
+    var offset = 10;
+    ['.topstrip', '.masthead', 'header', 'nav'].forEach(function (sel) {
+      var el = document.querySelector(sel);
+      if (!el) return;
+      var style = window.getComputedStyle(el);
+      if (style.position !== 'fixed' && style.position !== 'sticky') return;
+      var rect = el.getBoundingClientRect();
+      if (rect.top <= offset + 4 && rect.bottom > offset && rect.bottom < 300) {
+        offset = Math.max(offset, rect.bottom + 10);
+      }
+    });
+    return offset;
+  }
+  function scrollToHashTarget() {
+    if (!window.location.hash) return;
+    var id = window.location.hash.slice(1);
+    try { id = decodeURIComponent(id); } catch (e) {}
+    var el = document.getElementById(id);
+    if (!el) return;
+    var offset = headerOffset();
+    el.style.scrollMarginTop = offset + 'px';
+    var y = el.getBoundingClientRect().top + window.pageYOffset - offset;
+    try { window.scrollTo({ top: Math.max(0, y), behavior: 'instant' }); }
+    catch (e) { window.scrollTo(0, Math.max(0, y)); }
+  }
+  function scheduleDeepLinkScroll() {
+    if (!window.location.hash) return;
+    try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
+    cancelDeepLinkScroll();
+    [0, 80, 250, 600, 1200, 2200, 3600].forEach(function (delay) {
+      deepLinkTimers.push(setTimeout(scrollToHashTarget, delay));
+    });
+  }
+  scheduleDeepLinkScroll();
+  window.addEventListener('load', scheduleDeepLinkScroll);
+  window.addEventListener('hashchange', scheduleDeepLinkScroll);
+  ['touchstart', 'wheel', 'keydown'].forEach(function (name) {
+    window.addEventListener(name, cancelDeepLinkScroll, { passive: true });
+  });
+
   if (document.getElementById('awrNotifyBtn')) return;
 
   /* OneSignal instant push (2026-12-18): load SDK, init with the public
@@ -33,10 +102,31 @@
           appId: "9a66c649-40a2-48c2-9a87-b424dcbef47a",
           serviceWorkerPath: "awr-sw.js",
           serviceWorkerParam: { scope: "/" },
+          notificationClickHandlerMatch: "origin",
+          notificationClickHandlerAction: "navigate",
           notifyButton: { enable: false },
           welcomeNotification: { disable: true },
           promptOptions: { slidedown: { prompts: [{ type: "push", autoPrompt: false }] } }
         });
+        try {
+          OneSignal.Notifications.addEventListener('click', function (event) {
+            var n = (event && event.notification) || {};
+            var d = n.additionalData || n.data || {};
+            var candidates = [d.url, d.deepLink, d.targetUrl,
+              event && event.result && event.result.url,
+              n.launchURL, n.launchUrl, n.url];
+            var raw = '';
+            for (var i = 0; i < candidates.length; i++) {
+              if (!candidates[i]) continue;
+              var candidate = exactAlertUrl(candidates[i], n.title || n.heading, n.body || n.content);
+              if (candidate && !/^https:\/\/africaworldreport\.com\.ng\/?$/.test(candidate)) { raw = candidate; break; }
+              if (!raw) raw = candidate;
+            }
+            var target = exactAlertUrl(raw, n.title || n.heading, n.body || n.content);
+            if (target && target !== window.location.href) window.location.href = target;
+            else scheduleDeepLinkScroll();
+          });
+        } catch (e) {}
         resolve(OneSignal);
       } catch (e) { resolve(null); }
     });
@@ -174,7 +264,7 @@
       badge: 'data:image/png;base64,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',
       tag: 'awr-welcome-safest-' + todayKey(),
       renotify: true,
-      data: { url: '/#safest-legs' }
+      data: { url: SAFEST_URL }
     });
   }
 
@@ -203,7 +293,7 @@
 
   var successTimer = null;
   function showSuccess() {
-    panel.innerHTML = '<div class="success" role="status" aria-live="polite"><div class="tick">✅</div><h2>Successful</h2><p>Phone alerts are ON for this phone.</p><div class="codes" id="awrWelcomeCodes">🎯 Loading today\u2019s Safest Legs codes\u2026</div><p class="small">Analysis only — no guaranteed win, 18+ only. <a href="/#safest-legs">See today\u2019s matches</a></p></div>';
+    panel.innerHTML = '<div class="success" role="status" aria-live="polite"><div class="tick">✅</div><h2>Successful</h2><p>Phone alerts are ON for this phone.</p><div class="codes" id="awrWelcomeCodes">🎯 Loading today\u2019s Safest Legs codes\u2026</div><p class="small">Analysis only — no guaranteed win, 18+ only. <a href="https://africaworldreport.com.ng/#safest-legs">See today\u2019s matches</a></p></div>';
     btn.textContent = '✅ Alerts ON';
     clearTimeout(successTimer);
     successTimer = setTimeout(function () { toggle(false); }, 9000);
