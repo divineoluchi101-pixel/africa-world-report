@@ -4,8 +4,9 @@
    a notification. Background checks use Periodic Background Sync where the
    phone/browser supports it (mainly installed Chrome on Android); otherwise
    checks happen when the site is opened. True instant push for every phone
-   needs a push provider account (e.g. OneSignal) — see NOTES.md. */
-var CACHE = 'awr-alerts-v2-circular-logo';
+   push runs through OneSignal, imported below into this same worker. */
+try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch (e) {}
+var CACHE = 'awr-alerts-v3-onesignal';
 var KEY = 'https://africaworldreport.com.ng/__awr_last_alert__';
 
 function firstItem(xml) {
@@ -55,6 +56,9 @@ self.addEventListener('message', function (e) {
   if (e.data && e.data.type === 'awr-check-feed') e.waitUntil(checkFeed(!!e.data.notifyFirst));
 });
 self.addEventListener('notificationclick', function (e) {
+  /* OneSignal notifications carry no data.url here — let the OneSignal
+     worker handle their clicks; only handle native AWR alerts. */
+  if (!e.notification.data || !e.notification.data.url) return;
   e.notification.close();
   var url = (e.notification.data && e.notification.data.url) || '/';
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {

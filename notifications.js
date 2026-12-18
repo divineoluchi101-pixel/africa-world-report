@@ -1,4 +1,4 @@
-/* AWR free phone alerts (2026-12-18, v7 circular logo)
+/* AWR free phone alerts (2026-12-18, v8 OneSignal instant push + circular logo)
    Native browser notifications only — NO follow.it, NO email form, NO
    redirect, NO install page, NO security-check page. Tapping "Turn on
    phone alerts" asks the phone/browser for notification permission and
@@ -6,8 +6,10 @@
    football/Safest Legs) and notifies on new items. Background delivery
    depends on the phone/browser (Periodic Background Sync on installed
    Chrome/Android; otherwise checks when the site is opened). True instant
-   push to every phone needs a free push-provider account (OneSignal App
-   ID from Joshua) — do not claim that until it is added. Opt-in only:
+   Instant off-site push runs through OneSignal (App ID below, public
+   identifier only — never an API key in site code), sharing this same
+   /awr-sw.js service worker so the native welcome-codes/feed alerts and
+   OneSignal push coexist under one scope. Opt-in only:
    new subscribers immediately get a welcome notification with today's
    Safest Legs codes (read live from the homepage #safest-legs section,
    so autopilot only has to keep that section current); existing opt-ins
@@ -15,6 +17,41 @@
    unsolicited sending is possible or attempted. */
 (function () {
   if (document.getElementById('awrNotifyBtn')) return;
+
+  /* OneSignal instant push (2026-12-18): load SDK, init with the public
+     App ID, reuse /awr-sw.js (it importScripts the OneSignal worker) so
+     there is exactly one service worker for scope /. OneSignal's own
+     bell/prompt/welcome are disabled — Joshua's Free alerts button,
+     position, Successful panel and welcome-codes notification stay the
+     only visible flow. Existing opt-ins are registered with OneSignal
+     on init; new opt-ins call __awrOneSignalOptIn() after Allow. */
+  var oneSignalReady = new Promise(function (resolve) {
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    window.OneSignalDeferred.push(async function (OneSignal) {
+      try {
+        await OneSignal.init({
+          appId: "9a66c649-40a2-48c2-9a87-b424dcbef47a",
+          serviceWorkerPath: "awr-sw.js",
+          serviceWorkerParam: { scope: "/" },
+          notifyButton: { enable: false },
+          welcomeNotification: { disable: true },
+          promptOptions: { slidedown: { prompts: [{ type: "push", autoPrompt: false }] } }
+        });
+        resolve(OneSignal);
+      } catch (e) { resolve(null); }
+    });
+    var sdk = document.createElement('script');
+    sdk.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
+    sdk.defer = true;
+    document.head.appendChild(sdk);
+  });
+  window.__awrOneSignalOptIn = function () {
+    return oneSignalReady.then(function (OneSignal) {
+      if (!OneSignal) return null;
+      try { return OneSignal.User.PushSubscription.optIn(); }
+      catch (e) { return null; }
+    }).catch(function () { return null; });
+  };
   var css = ''
     + '#awrNotifyBtn{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));transition:bottom .35s ease;z-index:9998;background:linear-gradient(135deg,#d92323,#8f0f1d);color:#fff;border:2px solid #f5c542;border-radius:999px;padding:11px 16px;font:700 14px Arial,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:pointer}'
     + '#awrNotifyBtn:hover{filter:brightness(1.12)}'
@@ -195,6 +232,7 @@
         return null;
       }
       showSuccess();
+      window.__awrOneSignalOptIn();
       return registerSW().then(function (reg) {
         var jobs = [];
         if ('periodicSync' in reg) {
