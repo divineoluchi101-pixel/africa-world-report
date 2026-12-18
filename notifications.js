@@ -1,4 +1,4 @@
-/* v16 add-us-on-google: visible white "Add us on Google" pill above Install (bottom-left stack, rises above sticky subscribe bar) linking to Google's official Preferred Sources deeplink https://www.google.com/preferences/source?q=africaworldreport.com.ng — reader taps Add/confirm there so AWR can appear more in their Google Top Stories/Search; also linked in Free alerts panel + subscribe.html. Eligibility is Google-controlled (domain must appear in source preferences tool); never claim guaranteed ranking. v15 install-button-visible: Install button forced visible (!important display/visibility/opacity, top z-index), clear bottom-left position above Free alerts, larger label; cache-busted v15 on all pages (Joshua refreshed and saw no Install button — stale HTML/JS cache). v14 install-then-notifications: professional two-step flow — install success (appinstalled / accepted prompt / manual continue / first standalone app open) pops Step 2 Turn on notifications; Allow clears to Successful; Not now snoozes; denied shows settings guidance. v13 install-app: Install AWR TV News web-app button/prompt (beforeinstallprompt, fallback instructions, hidden when installed/standalone); manifest name/short_name AWR TV News, spherical PNG icons. v12 every-update: each feed.xml update alerts separately with its topic + exact link (awr-sw.js). OneSignal instant send per update is an autopilot step (see NOTES.md) — no API key in site code. v11 PNG icon: OneSignal sends must use PNG spherical logo (notification-icon-256.png / dashboard upload), never SVG (Android shows A/bell). awr-sw.js rewrites showNotification icon/badge to embedded PNG. */
+/* v18 add-us-on-google-favorites-fallback: Joshua tapped Add us on Google and Google showed No results. Cause: (1) Google renamed Preferred Sources to Favorites on 2026-12-01 — current official deeplink is https://www.google.com/preferences/favorites?q=africaworldreport.com.ng (old /preferences/source is stale); (2) eligibility is Google-controlled with NO sign-up/application — only domain/subdomain sites that Google itself lists in the Favorites tool can be added, sources not updated regularly may be unavailable, and a button/deeplink cannot create eligibility. AWR is a domain publishing daily, so structural rule is met, but Google has not listed it yet (No results). Fix: button now opens an honest panel — primary current Favorites deeplink, plain No-results explanation, and working follow alternatives that never dead-end (Free alerts, Install AWR TV News app, Find us on Google Search site: search, YouTube bell, RSS). Never claim AWR is addable/ranked on Google until Joshua sees it in the Favorites tool and ticks it. Recheck eligibility weekly; when listed, panel primary link completes the add. v16 add-us-on-google: visible white "Add us on Google" pill above Install (bottom-left stack, rises above sticky subscribe bar) linking to Google's official Preferred Sources deeplink https://www.google.com/preferences/favorites?q=africaworldreport.com.ng — reader taps Add/confirm there so AWR can appear more in their Google Top Stories/Search; also linked in Free alerts panel + subscribe.html. Eligibility is Google-controlled (domain must appear in source preferences tool); never claim guaranteed ranking. v15 install-button-visible: Install button forced visible (!important display/visibility/opacity, top z-index), clear bottom-left position above Free alerts, larger label; cache-busted v15 on all pages (Joshua refreshed and saw no Install button — stale HTML/JS cache). v14 install-then-notifications: professional two-step flow — install success (appinstalled / accepted prompt / manual continue / first standalone app open) pops Step 2 Turn on notifications; Allow clears to Successful; Not now snoozes; denied shows settings guidance. v13 install-app: Install AWR TV News web-app button/prompt (beforeinstallprompt, fallback instructions, hidden when installed/standalone); manifest name/short_name AWR TV News, spherical PNG icons. v12 every-update: each feed.xml update alerts separately with its topic + exact link (awr-sw.js). OneSignal instant send per update is an autopilot step (see NOTES.md) — no API key in site code. v11 PNG icon: OneSignal sends must use PNG spherical logo (notification-icon-256.png / dashboard upload), never SVG (Android shows A/bell). awr-sw.js rewrites showNotification icon/badge to embedded PNG. */
 /* AWR free phone alerts (2026-12-18, v10 spherical logo + exact deep links + OneSignal instant push)
    Native browser notifications only — NO follow.it, NO email form, NO
    redirect, NO install page, NO security-check page. Tapping "Turn on
@@ -188,7 +188,17 @@
     + '#awrNotifyPanel .benefits li:before{content:"✓";position:absolute;left:2px;color:#14803c;font-weight:900}'
     + '#awrNotifyLater{width:100%;background:transparent;color:#52627d;border:0;padding:10px;font-weight:700;font-size:14px;cursor:pointer}'
     + '#awrInstallContinue{width:100%;background:#fff;color:#0a2350;border:2px solid #0a2350;border-radius:12px;padding:12px 16px;font-weight:800;font-size:15px;cursor:pointer;margin-top:10px}'
-    + '@media(prefers-reduced-motion:reduce){#awrNotifyBtn,#awrNotifyPanel,#awrInstallBtn,#awrInstallPanel,#awrGoogleBtn{transition:none}}';
+    + '#awrGoogleBtn{cursor:pointer}'
+    + '#awrGooglePanel{position:fixed;left:14px;bottom:calc(172px + env(safe-area-inset-bottom,0px));transition:bottom .35s ease;max-height:calc(100dvh - 194px);overflow:auto;z-index:9999;width:min(340px,calc(100vw - 28px));background:#fffdf4;color:#10233f;border:2px solid #f5c542;border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.4);padding:18px;font-family:Arial,sans-serif}'
+    + '#awrGooglePanel h2{margin:0 28px 8px 0;font-size:19px;color:#0a2350}'
+    + '#awrGooglePanel p{margin:0 0 12px;font-size:14px;line-height:1.5}'
+    + '#awrGooglePanel .applogo{width:64px;height:64px;border-radius:50%;display:block;margin:0 auto 8px}'
+    + '#awrGoogleClose{position:absolute;top:8px;right:12px;background:none;border:0;font-size:22px;cursor:pointer;color:#10233f}'
+    + '#awrGooglePanel .gopt{display:block;width:100%;box-sizing:border-box;text-align:center;background:#fff;color:#0a2350;border:2px solid #0a2350;border-radius:12px;padding:12px 14px;font-weight:800;font-size:14px;cursor:pointer;text-decoration:none;margin:8px 0}'
+    + '#awrGooglePanel .gprimary{background:#4285f4;border-color:#4285f4;color:#fff;font-size:15px}'
+    + '#awrGooglePanel .small{font-size:12px;color:#52627d}'
+    + 'body.awr-subbar-on #awrGooglePanel{bottom:calc(230px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 252px)}'
+    + '@media(prefers-reduced-motion:reduce){#awrNotifyBtn,#awrNotifyPanel,#awrInstallBtn,#awrInstallPanel,#awrGoogleBtn,#awrGooglePanel{transition:none}}';
   var style = document.createElement('style');
   style.textContent = css;
   document.head.appendChild(style);
@@ -217,23 +227,61 @@
     + '<button id="awrNotifyLater" type="button">Not now</button>'
     + '<p id="awrNotifyStatus" role="status" aria-live="polite"></p>'
     + '<p class="small">Your phone will ask “Allow notifications?” — tap Allow. You can turn alerts off anytime in your browser/site settings. Football codes are analysis only — no guaranteed win, 18+ only, never stake money you cannot afford to lose.</p>'
-    + '<p class="small">More ways: <a href="/subscribe.html">how alerts work</a> · <a href="https://www.youtube.com/@AWRTVNews?sub_confirmation=1" target="_blank" rel="noopener">AWR TV YouTube bell</a> · <a href="/feed.xml">RSS feed</a> · <a href="https://www.google.com/preferences/source?q=africaworldreport.com.ng" target="_blank" rel="noopener">Add us on Google</a></p>';
+    + '<p class="small">More ways: <a href="/subscribe.html">how alerts work</a> · <a href="https://www.youtube.com/@AWRTVNews?sub_confirmation=1" target="_blank" rel="noopener">AWR TV YouTube bell</a> · <a href="/feed.xml">RSS feed</a> · <a href="https://www.google.com/preferences/favorites?q=africaworldreport.com.ng" target="_blank" rel="noopener">Add us on Google</a></p>';
   document.body.appendChild(panel);
 
-  /* Add us on Google (Joshua 2026-12-18): Google Preferred Sources.
-     Official deeplink flow — reader lands in Google's source preferences
-     with africaworldreport.com.ng ready, taps Add/confirm, and AWR can
-     then appear more often in their Google Top Stories/Search. Google
-     controls eligibility/appearance; no ranking guarantee. */
-  var googleBtn = document.createElement('a');
+  /* Add us on Google (Joshua 2026-12-18, v18 fallback): Google renamed
+     Preferred Sources to Favorites (2026-12-01); current official deeplink
+     is /preferences/favorites?q=domain. Eligibility is Google-controlled,
+     no sign-up: only sites Google lists in the Favorites tool can be added.
+     Joshua saw "No results", so AWR is not listed yet. The button therefore
+     opens a panel: try the current Favorites add first, and if Google shows
+     No results, working follow routes (Free alerts / Install / Google
+     Search / YouTube / RSS) are right there — never a dead end. */
+  var googleBtn = document.createElement('button');
   googleBtn.id = 'awrGoogleBtn';
-  googleBtn.href = 'https://www.google.com/preferences/source?q=africaworldreport.com.ng';
-  googleBtn.target = '_blank';
-  googleBtn.rel = 'noopener';
-  googleBtn.setAttribute('aria-label', 'Add Africa World Report as a preferred source on Google');
-  googleBtn.title = 'Add us on Google — see AWR TV News more often in Google Search';
+  googleBtn.type = 'button';
+  googleBtn.setAttribute('aria-haspopup', 'dialog');
+  googleBtn.setAttribute('aria-expanded', 'false');
+  googleBtn.setAttribute('aria-label', 'Add Africa World Report on Google, or follow AWR TV News free');
+  googleBtn.title = 'Add us on Google — follow AWR TV News free';
   googleBtn.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>Add us on Google';
   document.body.appendChild(googleBtn);
+
+  var googlePanel = document.createElement('div');
+  googlePanel.id = 'awrGooglePanel';
+  googlePanel.setAttribute('role', 'dialog');
+  googlePanel.setAttribute('aria-label', 'Add Africa World Report on Google or follow free');
+  googlePanel.hidden = true;
+  googlePanel.innerHTML = ''
+    + '<button id="awrGoogleClose" type="button" aria-label="Close">×</button>'
+    + '<img class="applogo" src="/awr-logo-spherical.svg?v=20261218-spherical-logo-v10" alt="AWR TV News logo">'
+    + '<h2 style="text-align:center">Add us on Google ⭐</h2>'
+    + '<p style="text-align:center">Google now calls this <strong>Favorites</strong>. Tap below, then tick/add <strong>Africa World Report</strong> if Google shows it — AWR can then appear more in your Google Top Stories &amp; Search.</p>'
+    + '<a class="gopt gprimary" href="https://www.google.com/preferences/favorites?q=africaworldreport.com.ng" target="_blank" rel="noopener">⭐ Add on Google Favorites</a>'
+    + '<p class="small">If Google shows “No results”, Google has not listed us in Favorites yet — Google adds sites itself, there is no sign-up form. No wahala: follow us free these working ways meanwhile 👇</p>'
+    + '<button class="gopt" id="awrGoogleAlerts" type="button">🔔 Turn on Free alerts</button>'
+    + '<button class="gopt" id="awrGoogleInstall" type="button">📲 Install AWR TV News app</button>'
+    + '<a class="gopt" href="https://www.google.com/search?q=site%3Aafricaworldreport.com.ng+Africa+World+Report" target="_blank" rel="noopener">🔎 Find us on Google Search</a>'
+    + '<a class="gopt" href="https://www.youtube.com/@AWRTVNews?sub_confirmation=1" target="_blank" rel="noopener">▶️ AWR TV YouTube — subscribe + bell</a>'
+    + '<a class="gopt" href="/feed.xml">📰 RSS daily headlines feed</a>';
+  document.body.appendChild(googlePanel);
+  function setGoogleOpen(open) {
+    googlePanel.hidden = !open;
+    googleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  googleBtn.addEventListener('click', function () { setGoogleOpen(googlePanel.hidden); });
+  googlePanel.querySelector('#awrGoogleClose').addEventListener('click', function () { setGoogleOpen(false); });
+  googlePanel.querySelector('#awrGoogleAlerts').addEventListener('click', function () {
+    setGoogleOpen(false);
+    btn.click();
+  });
+  googlePanel.querySelector('#awrGoogleInstall').addEventListener('click', function () {
+    setGoogleOpen(false);
+    var ib = document.getElementById('awrInstallBtn');
+    if (ib) ib.click();
+    else window.location.href = '/subscribe.html';
+  });
 
   /* Install web app (Joshua 2026-12-18): one-tap place to install the
      AWR TV News web app on the phone. Uses beforeinstallprompt where the
