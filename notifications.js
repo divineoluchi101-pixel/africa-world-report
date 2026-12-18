@@ -1,3 +1,4 @@
+/* v11 PNG icon: OneSignal sends must use PNG spherical logo (notification-icon-256.png / dashboard upload), never SVG (Android shows A/bell). awr-sw.js rewrites showNotification icon/badge to embedded PNG. */
 /* AWR free phone alerts (2026-12-18, v10 spherical logo + exact deep links + OneSignal instant push)
    Native browser notifications only — NO follow.it, NO email form, NO
    redirect, NO install page, NO security-check page. Tapping "Turn on

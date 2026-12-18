@@ -6,11 +6,8 @@
  "background_color": "#07122e",
  "theme_color": "#07122e",
  "icons": [
-  {
-   "src": "/awr-logo-spherical.svg?v=20261218-spherical-logo-v10",
-   "sizes": "any",
-   "type": "image/svg+xml",
-   "purpose": "any"
-  }
+  { "src": "/notification-icon-192.png?v=20261218-png-icon-v11", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+  { "src": "/notification-icon-512.png?v=20261218-png-icon-v11", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+  { "src": "/awr-logo-spherical.svg?v=20261218-spherical-logo-v10", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
  ]
 }
