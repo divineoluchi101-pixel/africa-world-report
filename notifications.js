@@ -1,3 +1,5 @@
+/* v22 center-install-sequence (Joshua 2026-12-18: once you open the site there should be a big button covering almost the middle telling you to install the app; sequence: big center Install first for first-time user, then big Turn on notification bell prompt follows): first-time/not-installed visitors (not standalone, no awr-app-installed flag, not snoozed, not /subscribe.html) get the Step 1 install panel auto-opened BIG in the centre ~1.2s after open (dim backdrop, spherical logo, huge Install button); dismissible via X/backdrop/Esc (1-day snooze) or Continue reading (3-day snooze) so reading is never blocked permanently; small bottom-left Install/Free alerts/Add-us buttons remain. Install success (prompt accepted/appinstalled/manual continue) closes centre Step 1 and Step 2 Turn on notifications opens BIG in the centre too (Allow -> Successful centre, auto-close); iPhone guide + denied guidance also centre. Already-installed flag + permission not granted -> big centre bell prompt instead of install. Standalone installed app: no install prompt ever, Step 2 centre on first app open if pending. Manual Free alerts tap still opens the small panel. */
+/* v21 deep-link-universal: notification tap always lands on that particular update — SW stamps awrTarget before showing (explicit url/launch, Safest/Football section, feed title match for homepage-only OneSignal sends), click handler resolves + re-asserts exact target over OneSignal's own homepage open (race fix), prefers installed standalone app window, page honours awr-deep-link messages + title-match fallback. Sender rule unchanged: Launch URL AND Additional Data url = exact article/section. */
 /* v19 red-unread-badge: red number on Free alerts button + unread list in panel + navigator.setAppBadge(count) for installed AWR TV News icon where supported (Android Chrome: OS dot while notification unread; in-app number always). Unread = new feed updates not yet opened; opening exact article/section or tapping its notification marks it read; Mark all read clears. First v19 run seeds latest 5 updates as unread (no old-story flood). */
 /* v20 install-real-app: Joshua installed but could not find AWR TV News in app search ("no relevant app"). Cause: manifest icons pointed to /notification-icon-*.png + /maskable-icon-*.png URLs that 404 on the server (binary PNGs cannot be text-pushed; SW interception only helps on-device, WebAPK minting fetches icons server-side and fails -> mere shortcut, absent from app drawer). Fix: manifest icons are now embedded data-URI PNGs (192 any, 512 any, 384 maskable, spherical logo, decode-verified) + live SVG; NO 404 icon URLs in manifest. SW registered on page load for installability. Never put a non-live icon URL in the manifest again. v18 add-us-on-google-favorites-fallback: Joshua tapped Add us on Google and Google showed No results. Cause: (1) Google renamed Preferred Sources to Favorites on 2026-12-01 — current official deeplink is https://www.google.com/preferences/favorites?q=africaworldreport.com.ng (old /preferences/source is stale); (2) eligibility is Google-controlled with NO sign-up/application — only domain/subdomain sites that Google itself lists in the Favorites tool can be added, sources not updated regularly may be unavailable, and a button/deeplink cannot create eligibility. AWR is a domain publishing daily, so structural rule is met, but Google has not listed it yet (No results). Fix: button now opens an honest panel — primary current Favorites deeplink, plain No-results explanation, and working follow alternatives that never dead-end (Free alerts, Install AWR TV News app, Find us on Google Search site: search, YouTube bell, RSS). Never claim AWR is addable/ranked on Google until Joshua sees it in the Favorites tool and ticks it. Recheck eligibility weekly; when listed, panel primary link completes the add. v16 add-us-on-google: visible white "Add us on Google" pill above Install (bottom-left stack, rises above sticky subscribe bar) linking to Google's official Preferred Sources deeplink https://www.google.com/preferences/favorites?q=africaworldreport.com.ng — reader taps Add/confirm there so AWR can appear more in their Google Top Stories/Search; also linked in Free alerts panel + subscribe.html. Eligibility is Google-controlled (domain must appear in source preferences tool); never claim guaranteed ranking. v15 install-button-visible: Install button forced visible (!important display/visibility/opacity, top z-index), clear bottom-left position above Free alerts, larger label; cache-busted v15 on all pages (Joshua refreshed and saw no Install button — stale HTML/JS cache). v14 install-then-notifications: professional two-step flow — install success (appinstalled / accepted prompt / manual continue / first standalone app open) pops Step 2 Turn on notifications; Allow clears to Successful; Not now snoozes; denied shows settings guidance. v13 install-app: Install AWR TV News web-app button/prompt (beforeinstallprompt, fallback instructions, hidden when installed/standalone); manifest name/short_name AWR TV News, spherical PNG icons. v12 every-update: each feed.xml update alerts separately with its topic + exact link (awr-sw.js). OneSignal instant send per update is an autopilot step (see NOTES.md) — no API key in site code. v11 PNG icon: OneSignal sends must use PNG spherical logo (notification-icon-256.png / dashboard upload), never SVG (Android shows A/bell). awr-sw.js rewrites showNotification icon/badge to embedded PNG. */
 /* AWR free phone alerts (2026-12-18, v10 spherical logo + exact deep links + OneSignal instant push)
@@ -36,9 +38,10 @@
     var u = null;
     try { if (raw) u = new URL(raw, window.location.origin); } catch (e) {}
     var isHome = !u || (u.origin === window.location.origin &&
-      (u.pathname === '/' || u.pathname === '/index.html') && !u.hash);
+      (u.pathname === '/' || u.pathname === '/index.html') && !u.hash); /* ?source=pwa etc still home */
     if (isHome && isSafestAlertText(text)) return SAFEST_URL;
-    if (isHome && isFootballNewsText(text)) return FOOTBALL_NEWS_URL;
+    /* Football News article titles must title-match to their exact article
+       first (click handler below); generic section is only last resort. */
     return u ? u.href : '';
   }
   var deepLinkTimers = [];
@@ -125,8 +128,44 @@
               if (!raw) raw = candidate;
             }
             var target = exactAlertUrl(raw, n.title || n.heading, n.body || n.content);
-            if (target && target !== window.location.href) window.location.href = target;
-            else scheduleDeepLinkScroll();
+            var isHomeTarget = !target || /^https:\/\/africaworldreport\.com\.ng\/(index\.html)?(\?[^#]*)?$/.test(target);
+            if (target && !isHomeTarget && target !== window.location.href) { window.location.href = target; return; }
+            if (!isHomeTarget) { scheduleDeepLinkScroll(); return; }
+            /* Homepage-only launch: find that particular update by title
+               (unread list first, then feed.xml) and go straight there. */
+            var heading = n.title || n.heading || '';
+            var goTitle = function (items) {
+              var best = null, bestScore = 0;
+              var toks = function (t) {
+                return String(t || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/)
+                  .filter(function (w) { return w.length > 2; });
+              };
+              var ht = toks(heading);
+              (items || []).forEach(function (i) {
+                var it = toks(i.title), set = {};
+                it.forEach(function (w) { set[w] = 1; });
+                var hit = ht.filter(function (w) { return set[w]; }).length;
+                var score = ht.length && it.length ? hit / Math.min(ht.length, it.length) : 0;
+                if (score > bestScore) { bestScore = score; best = i; }
+              });
+              if (best && bestScore >= 0.6 && (best.url || best.link)) {
+                window.location.href = best.url || best.link;
+                return true;
+              }
+              return false;
+            };
+            try { if (typeof unreadItems !== 'undefined' && goTitle(unreadItems)) return; } catch (e) {}
+            fetch('/feed.xml?deeplink=' + Date.now(), { cache: 'no-store' })
+              .then(function (r) { return r.text(); })
+              .then(function (xml) {
+                var doc = new DOMParser().parseFromString(xml, 'text/xml');
+                var items = [];
+                doc.querySelectorAll('item').forEach(function (node) {
+                  var t = node.querySelector('title'), l = node.querySelector('link');
+                  if (t && l) items.push({ title: t.textContent.trim(), url: l.textContent.trim() });
+                });
+                if (!goTitle(items)) { if (isFootballNewsText(heading)) window.location.href = FOOTBALL_NEWS_URL; else scheduleDeepLinkScroll(); }
+              }).catch(function () { scheduleDeepLinkScroll(); });
           });
         } catch (e) {}
         resolve(OneSignal);
@@ -207,6 +246,20 @@
     + '#awrUnreadBox a{color:#0a2350;font-weight:800;text-decoration:none}'
     + '#awrUnreadBox a:hover{text-decoration:underline}'
     + '#awrMarkAllRead{width:100%;background:#ff1a1a;color:#fff;border:0;border-radius:10px;padding:10px;font-weight:900;font-size:14px;cursor:pointer;margin-top:10px}'
+    + '#awrCenterBackdrop{position:fixed;inset:0;background:rgba(4,12,30,.62);backdrop-filter:blur(2px);z-index:9997}'
+    + '#awrInstallPanel.awr-center,#awrNotifyPanel.awr-center{left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%);width:min(560px,94vw);max-height:92dvh;padding:30px 28px;border-width:3px;border-radius:26px;z-index:2147483001!important;box-shadow:0 24px 70px rgba(0,0,0,.55)}'
+    + '#awrInstallPanel.awr-center .applogo{width:112px;height:112px;margin-bottom:14px}'
+    + '#awrInstallPanel.awr-center h2{font-size:32px;margin:0 30px 10px}'
+    + '#awrInstallPanel.awr-center p{font-size:16px;line-height:1.55}'
+    + '#awrInstallPanel.awr-center #awrInstallNow{padding:22px 18px;font-size:21px;border-radius:16px}'
+    + '#awrInstallPanel.awr-center #awrInstallContinue{padding:16px;font-size:16px}'
+    + '#awrInstallLater{width:100%;background:transparent;color:#52627d;border:0;padding:12px;font-weight:700;font-size:15px;cursor:pointer}'
+    + '#awrNotifyPanel.awr-center .applogo{width:96px;height:96px}'
+    + '#awrNotifyPanel.awr-center h2{font-size:29px;margin:0 30px 10px}'
+    + '#awrNotifyPanel.awr-center p{font-size:15px}'
+    + '#awrNotifyPanel.awr-center .benefits{font-size:16px}'
+    + '#awrNotifyPanel.awr-center #awrNotifyOn{padding:21px 18px;font-size:20px;border-radius:16px;background:linear-gradient(135deg,#d92323,#8f0f1d);border:2px solid #f5c542}'
+    + '@media(max-width:560px){#awrInstallPanel.awr-center,#awrNotifyPanel.awr-center{width:94vw;padding:24px 18px}#awrInstallPanel.awr-center h2{font-size:27px}#awrNotifyPanel.awr-center h2{font-size:25px}}'
     + '@media(prefers-reduced-motion:reduce){#awrNotifyBtn,#awrNotifyPanel,#awrInstallBtn,#awrInstallPanel,#awrGoogleBtn,#awrGooglePanel{transition:none}}';
   var style = document.createElement('style');
   style.textContent = css;
@@ -292,6 +345,30 @@
     else window.location.href = '/subscribe.html';
   });
 
+  /* Big centre sequence backdrop (v22): shared dim layer behind the
+     centre Step 1 Install / Step 2 Notifications panels. Clicking it
+     dismisses whichever centre panel is open (snoozed, never a trap). */
+  var centerBackdrop = document.createElement('div');
+  centerBackdrop.id = 'awrCenterBackdrop';
+  centerBackdrop.hidden = true;
+  document.body.appendChild(centerBackdrop);
+  function showCenterBackdrop(on) { centerBackdrop.hidden = !on; }
+  window.__awrShowCenterBackdrop = showCenterBackdrop;
+  centerBackdrop.addEventListener('click', function () {
+    var ip = document.getElementById('awrInstallPanel');
+    if (ip && !ip.hidden && ip.classList.contains('awr-center')) {
+      try { localStorage.setItem('awr-install-center-snooze-until', String(Date.now() + 24 * 60 * 60 * 1000)); } catch (e) {}
+      ip.hidden = true; ip.classList.remove('awr-center'); showCenterBackdrop(false);
+      var ib = document.getElementById('awrInstallBtn');
+      if (ib) ib.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    if (!panel.hidden && panel.classList.contains('awr-center')) {
+      lsSet('awr-notif-snooze-until', String(Date.now() + 24 * 60 * 60 * 1000));
+      toggle(false);
+    }
+  });
+
   /* Install web app (Joshua 2026-12-18): one-tap place to install the
      AWR TV News web app on the phone. Uses beforeinstallprompt where the
      browser offers it (Chrome/Android); otherwise shows short manual
@@ -309,6 +386,7 @@
     var isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent || '');
 
     function hideInstallUI() {
+      showCenterBackdrop(false);
       if (installBtn) installBtn.remove();
       if (installPanel) installPanel.remove();
       installBtn = installPanel = null;
@@ -351,13 +429,17 @@
         + '<p style="text-align:center">Install the free AWR TV News web app on your phone — daily bulletin, trending stories and football, one tap from your home screen. No app store, no payment. Next, we’ll turn on notifications.</p>'
         + '<button id="awrInstallNow" type="button">📲 Install app now</button>'
         + '<button id="awrInstallContinue" type="button" hidden>I’ve installed it — continue</button>'
+        + '<button id="awrInstallLater" type="button">Continue reading</button>'
         + '<p class="small" id="awrInstallHelp">' + (isIOS
             ? 'On iPhone: tap Share, then “Add to Home Screen”, then Add. Then tap “I’ve installed it — continue”.'
             : 'If the install box does not appear, tap your browser menu (⋮), then “Install app” or “Add to Home screen”, then tap “I’ve installed it — continue”.') + '</p>';
       document.body.appendChild(installPanel);
-      var setInstallOpen = function (open) {
+      var setInstallOpen = function (open, center) {
         if (!installPanel || !installBtn) return;
         installPanel.hidden = !open;
+        installPanel.classList.toggle('awr-center', !!open && !!center);
+        installPanel.setAttribute('aria-modal', open && center ? 'true' : 'false');
+        showCenterBackdrop(!!open && !!center);
         installBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
         if (open) {
           var c = installPanel.querySelector('#awrInstallContinue');
@@ -367,7 +449,22 @@
         }
       };
       installBtn.addEventListener('click', function () { setInstallOpen(installPanel.hidden); });
-      installPanel.querySelector('#awrInstallClose').addEventListener('click', function () { setInstallOpen(false); });
+      installPanel.querySelector('#awrInstallClose').addEventListener('click', function () {
+        if (installPanel.classList.contains('awr-center')) {
+          try { localStorage.setItem('awr-install-center-snooze-until', String(Date.now() + 24 * 60 * 60 * 1000)); } catch (e) {}
+        }
+        setInstallOpen(false);
+      });
+      installPanel.querySelector('#awrInstallLater').addEventListener('click', function () {
+        try { localStorage.setItem('awr-install-center-snooze-until', String(Date.now() + 3 * 24 * 60 * 60 * 1000)); } catch (e) {}
+        setInstallOpen(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && installPanel && !installPanel.hidden && installPanel.classList.contains('awr-center')) {
+          try { localStorage.setItem('awr-install-center-snooze-until', String(Date.now() + 24 * 60 * 60 * 1000)); } catch (err) {}
+          setInstallOpen(false);
+        }
+      });
       installPanel.querySelector('#awrInstallContinue').addEventListener('click', function () {
         afterInstall('manual');
       });
@@ -387,9 +484,39 @@
         if (promptEvent.userChoice) {
           promptEvent.userChoice.then(function (choice) {
             if (choice && choice.outcome === 'accepted') afterInstall('prompt-accepted');
+            else {
+              try { localStorage.setItem('awr-install-center-snooze-until', String(Date.now() + 3 * 24 * 60 * 60 * 1000)); } catch (e) {}
+              setInstallOpen(false);
+            }
           }).catch(function () {});
         }
       });
+      /* v22 sequence start: big centre Install first for first-time /
+         not-yet-installed visitors, shortly after opening the site.
+         Already-installed (flag) but bell not on -> big centre bell
+         prompt follows instead. Dismissal snoozes (above), so reading
+         is never blocked permanently; small buttons remain always. */
+      setTimeout(function () {
+        try {
+          if (window.location.pathname === '/subscribe.html') return;
+          var installedFlag = false, snoozeUntil = 0;
+          try {
+            installedFlag = localStorage.getItem('awr-app-installed') === '1';
+            snoozeUntil = parseInt(localStorage.getItem('awr-install-center-snooze-until') || '0', 10);
+          } catch (e) {}
+          if (installedFlag) {
+            if ('Notification' in window && Notification.permission === 'default' &&
+                lsGet('awr-notif-after-install') !== 'done' && !notifSnoozed()) {
+              setStepBadge('Step 2 of 2 · Notifications');
+              openNotifyPanel(true, true);
+            }
+            return;
+          }
+          if (Date.now() < snoozeUntil) return;
+          if (!panel.hidden) return;
+          setInstallOpen(true, true);
+        } catch (e) {}
+      }, 1200);
     }
     window.addEventListener('beforeinstallprompt', function (e) {
       e.preventDefault();
@@ -608,6 +735,14 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.addEventListener('message', function (e) {
         if (e.data && e.data.type === 'awr-unread') mergeUnread(e.data.items || []);
+        if (e.data && e.data.type === 'awr-deep-link' && e.data.url) {
+          var dest = e.data.url;
+          var here = window.location.origin + window.location.pathname + window.location.hash;
+          var there = dest;
+          try { var du = new URL(dest); there = du.origin + du.pathname + du.hash; } catch (err) {}
+          if (here !== there) window.location.href = dest;
+          else scheduleDeepLinkScroll();
+        }
       });
       navigator.serviceWorker.ready.then(function (reg) {
         var worker = reg.active || navigator.serviceWorker.controller;
@@ -624,8 +759,8 @@
     var b = document.getElementById('awrNotifyStep');
     if (b) b.textContent = text;
   }
-  function openNotifyPanel(focusBtn) {
-    toggle(true);
+  function openNotifyPanel(focusBtn, center) {
+    toggle(true, center);
     if (focusBtn) setTimeout(function () {
       var b = document.getElementById('awrNotifyOn');
       if (b && !b.disabled) b.focus();
@@ -636,13 +771,13 @@
     if (Notification.permission === 'granted') {
       lsSet('awr-notif-after-install', 'done');
       setStepBadge('Step 2 of 2 · Notifications');
-      openNotifyPanel(false);
+      openNotifyPanel(false, true);
       completeAlertsOn(true);
       return;
     }
     if (Notification.permission === 'denied') { showDeniedGuidance(); return; }
     setStepBadge('Step 2 of 2 · Notifications');
-    openNotifyPanel(true);
+    openNotifyPanel(true, true);
   }
   function maybePromptOnAppOpen() {
     if (!('Notification' in window)) return;
@@ -650,7 +785,7 @@
       if (lsGet('awr-notif-after-install') === 'pending') {
         lsSet('awr-notif-after-install', 'done');
         setStepBadge('Step 2 of 2 · Notifications');
-        openNotifyPanel(false);
+        openNotifyPanel(false, true);
         completeAlertsOn(true);
       }
       return;
@@ -662,7 +797,7 @@
     }
     lsSet('awr-app-installed', '1');
     setStepBadge('Step 2 of 2 · Notifications');
-    openNotifyPanel(true);
+    openNotifyPanel(true, true);
   }
   function showOpenAppGuide() {
     setStepBadge('Step 2 of 2 · Notifications');
@@ -670,7 +805,7 @@
     var b = document.getElementById('awrNotifyOn');
     if (b) { b.textContent = 'Open the AWR TV News app icon'; b.disabled = true; }
     if (st) st.textContent = '✅ Installed. Now open AWR TV News from your home screen — “Turn on notifications” will pop up there. Tap it and choose Allow.';
-    openNotifyPanel(false);
+    openNotifyPanel(false, true);
   }
   function showDeniedGuidance() {
     setStepBadge('Step 2 of 2 · Notifications');
@@ -678,7 +813,7 @@
     var b = document.getElementById('awrNotifyOn');
     if (b) { b.textContent = 'I’ve allowed it — check again'; b.disabled = false; }
     if (st) st.textContent = 'Notifications are blocked for this site/app. On your phone: long-press the AWR notification or app icon → Notifications → turn ON, set to Alerting, with sound, vibration and pop-up/heads-up on. Then tap “check again”.';
-    openNotifyPanel(true);
+    openNotifyPanel(true, true);
   }
 
   var status = panel.querySelector('#awrNotifyStatus');
@@ -846,9 +981,12 @@
     toggle(false);
   });
 
-  function toggle(open) {
+  function toggle(open, center) {
     if (open) { renderUnread(); checkUnreadFeed(); }
     panel.hidden = !open;
+    panel.classList.toggle('awr-center', !!open && !!center);
+    panel.setAttribute('aria-modal', open && center ? 'true' : 'false');
+    showCenterBackdrop(!!open && !!center);
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
   btn.addEventListener('click', function () {

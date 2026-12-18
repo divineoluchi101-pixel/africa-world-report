@@ -17,7 +17,24 @@ try {
     options = options || {};
     options.icon = AWR_ICON_PNG;
     options.badge = AWR_BADGE_PNG;
-    var shown = _awrShow.call(this, title, options);
+    var selfReg = this;
+    /* DEEP-LINK v21 (Joshua 2026-12-18: on other people's phones tapping a
+       notification did not carry them to that particular update page).
+       Stamp the exact target into notification data BEFORE it is shown:
+       explicit url/launch URL first, then Safest/Football section, then a
+       feed.xml title match for homepage-only OneSignal sends. The click
+       handler then never has to guess. Feed lookup is time-boxed so a
+       push is never held up. */
+    var shown = resolveShowTarget(title, options).then(function (target) {
+      if (target) {
+        var data = {};
+        try { Object.keys(options.data || {}).forEach(function (k) { data[k] = options.data[k]; }); } catch (e) {}
+        data.awrTarget = target;
+        if (!data.url) data.url = target;
+        options.data = data;
+      }
+      return _awrShow.call(selfReg, title, options);
+    }).catch(function () { return _awrShow.call(selfReg, title, options); });
     /* Red unread badge (Joshua 2026-12-18): every update notification adds
        one unread item and sets the installed-app icon badge count where
        the phone supports the Badging API. The welcome-codes alert is not
@@ -55,57 +72,193 @@ var KEY = 'https://africaworldreport.com.ng/__awr_last_alert__';
 
 var SAFEST_URL = 'https://africaworldreport.com.ng/#safest-legs';
 var FOOTBALL_NEWS_URL = 'https://africaworldreport.com.ng/#football-news';
+/* DEEP-LINK v21 universal routing. Root causes fixed: (1) our click
+   handler raced OneSignal's own handler — we navigated one tab, then
+   OneSignal opened/focused the homepage after us; (2) homepage-only
+   OneSignal launches (missing Additional Data url) had no article
+   fallback; (3) home variants (/?source=pwa, /index.html) were treated
+   as exact links; (4) an existing browser tab could be chosen over the
+   installed standalone app window. */
+function normalizeTarget(raw) {
+  if (!raw || typeof raw !== 'string') return '';
+  try {
+    var u = new URL(raw.trim(), self.location.origin);
+    if (u.hostname === 'www.africaworldreport.com.ng') u.hostname = 'africaworldreport.com.ng';
+    if (u.hostname === 'africaworldreport.com.ng') u.protocol = 'https:';
+    return u.href;
+  } catch (e) { return ''; }
+}
+function isHomeUrl(href) {
+  if (!href) return true;
+  try {
+    var u = new URL(href);
+    return u.origin === self.location.origin &&
+      (u.pathname === '/' || u.pathname === '/index.html') && !u.hash;
+  } catch (e) { return true; }
+}
+function isExactUrl(href) { return !!href && !isHomeUrl(href); }
 function alertUrl(item) {
   var title = (item && item.title) || '';
-  var link = (item && item.link) || '';
-  var href = link;
-  try { href = new URL(link, self.location.origin).href; } catch (e) {}
-  var isHome = !href || href === self.location.origin + '/' || href === self.location.origin + '/index.html';
-  if (!isHome) return href; /* exact article/section link always wins */
+  var href = normalizeTarget((item && item.link) || '');
+  if (isExactUrl(href)) return href; /* exact article/section link always wins */
   if (/safest\s*legs|bet9ja|sportybet|betking/i.test(title)) return SAFEST_URL;
   if (/football\s+news/i.test(title)) return FOOTBALL_NEWS_URL;
   return href;
 }
-function exactTarget(notification) {
-  var data = notification.data || {};
-  var text = (notification.title || '') + ' ' + (notification.body || '');
-  if (data.url) return alertUrl({ title: text, link: data.url });
-  if (/safest\s*legs|bet9ja|sportybet|betking/i.test(text)) return SAFEST_URL;
-  if (/football\s+news/i.test(text)) return FOOTBALL_NEWS_URL;
-  var found = [];
-  (function collect(value) {
-    if (!value) return;
-    if (typeof value === 'string') {
-      var matches = value.match(/https:\/\/africaworldreport\.com\.ng[^\s"'<>]*/g);
-      if (matches) found = found.concat(matches);
-      return;
-    }
-    if (typeof value === 'object') Object.keys(value).forEach(function (k) { collect(value[k]); });
-  })(data);
-  for (var i = 0; i < found.length; i++) {
-    try {
-      var u = new URL(found[i]);
-      if ((u.pathname !== '/' && u.pathname !== '/index.html') || u.hash) return u.href;
-    } catch (e) {}
+function collectUrls(value, out, depth) {
+  out = out || []; depth = depth || 0;
+  if (!value || depth > 4) return out;
+  if (typeof value === 'string') {
+    var matches = value.match(/https?:\/\/(?:www\.)?africaworldreport\.com\.ng[^\s"'<>]*/g);
+    if (matches) matches.forEach(function (m) { out.push(m); });
+    else if (/^\/(blog\/|#|subscribe)/.test(value)) out.push(value);
+    return out;
   }
+  if (typeof value === 'object') {
+    Object.keys(value).forEach(function (k) { collectUrls(value[k], out, depth + 1); });
+  }
+  return out;
+}
+function candidateTargets(notification) {
+  var data = (notification && notification.data) || {};
+  var ordered = [data.awrTarget, data.url, data.deepLink, data.targetUrl,
+    data.launchURL, data.launchUrl, data.link];
+  var seen = {}, out = [];
+  ordered.concat(collectUrls(data)).forEach(function (raw) {
+    var href = normalizeTarget(raw);
+    if (href && !seen[href]) { seen[href] = 1; out.push(href); }
+  });
+  return out;
+}
+function exactTarget(notification, includeFootball) {
+  var text = ((notification && notification.title) || '') + ' ' + ((notification && notification.body) || '');
+  var candidates = candidateTargets(notification);
+  for (var i = 0; i < candidates.length; i++) {
+    if (isExactUrl(candidates[i])) return alertUrl({ title: text, link: candidates[i] });
+  }
+  if (/safest\s*legs|bet9ja|sportybet|betking/i.test(text)) return SAFEST_URL;
+  if (includeFootball !== false && /football\s+news/i.test(text)) return FOOTBALL_NEWS_URL;
   return '';
 }
-function openExact(url) {
-  return clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
-    var sameOrigin = null;
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].url === url && 'focus' in list[i]) return list[i].focus();
-      try {
-        if (!sameOrigin && new URL(list[i].url).origin === self.location.origin) sameOrigin = list[i];
-      } catch (e) {}
-    }
-    if (sameOrigin && 'navigate' in sameOrigin) {
-      return sameOrigin.navigate(url).then(function (client) {
-        return client && 'focus' in client ? client.focus() : sameOrigin.focus();
-      }).catch(function () { return clients.openWindow(url); });
-    }
-    return clients.openWindow(url);
+function titleTokens(t) {
+  var stop = { the:1, a:1, an:1, and:1, of:1, to:1, in:1, on:1, for:1, is:1, today:1, awr:1, tv:1 };
+  return String(t || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/)
+    .filter(function (w) { return w.length > 2 && !stop[w]; });
+}
+function titleMatchScore(a, b) {
+  var ta = titleTokens(a), tb = titleTokens(b);
+  if (!ta.length || !tb.length) return 0;
+  var set = {}; tb.forEach(function (w) { set[w] = 1; });
+  var hit = ta.filter(function (w) { return set[w]; }).length;
+  return hit / Math.min(ta.length, tb.length);
+}
+function matchByTitle(title, items) {
+  var best = null, bestScore = 0;
+  (items || []).forEach(function (i) {
+    var score = titleMatchScore(title, i.title);
+    if (score > bestScore) { bestScore = score; best = i; }
   });
+  return best && bestScore >= 0.6 ? alertUrl({ title: best.title, link: best.link || best.url }) : '';
+}
+function feedTitleTarget(title) {
+  return fetch('/feed.xml?deeplink=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { return r.text(); })
+    .then(function (xml) { return matchByTitle(title, feedItems(xml)); })
+    .catch(function () { return ''; });
+}
+function withTimeout(promise, ms) {
+  return Promise.race([promise,
+    new Promise(function (resolve) { setTimeout(function () { resolve(''); }, ms); })]);
+}
+function resolveShowTarget(title, options) {
+  /* Exact link / Safest section first; feed title match next so a
+     "Football News Today" ARTICLE lands on its article, not the generic
+     #football-news section; generic football section only as last resort. */
+  var target = exactTarget({ title: title, body: (options && options.body) || '', data: (options && options.data) || {} }, false);
+  if (target) return Promise.resolve(target);
+  return withTimeout(feedTitleTarget(title), 1500).then(function (feedTarget) {
+    if (feedTarget) return feedTarget;
+    return /football\s+news/i.test(title + ' ' + ((options && options.body) || '')) ? FOOTBALL_NEWS_URL : '';
+  });
+}
+function resolveTarget(notification) {
+  var target = exactTarget(notification, false);
+  if (target) return Promise.resolve(target);
+  var title = (notification && notification.title) || '';
+  var text = title + ' ' + ((notification && notification.body) || '');
+  return readUnread().then(function (items) {
+    return matchByTitle(title, items) || feedTitleTarget(title);
+  }).catch(function () { return feedTitleTarget(title); })
+    .then(function (matched) {
+      if (matched) return matched;
+      return /football\s+news/i.test(text) ? FOOTBALL_NEWS_URL : '';
+    });
+}
+function samePage(a, b) {
+  try {
+    var x = new URL(a), y = new URL(b);
+    return x.origin === y.origin && x.pathname === y.pathname && x.hash === y.hash;
+  } catch (e) { return a === b; }
+}
+function clientRank(client, url) {
+  var score = 0;
+  try {
+    var u = new URL(client.url);
+    if (u.origin !== self.location.origin) return -1;
+    if (samePage(client.url, url)) score += 100;
+    if (u.search.indexOf('source=pwa') !== -1) score += 40; /* installed app window */
+    if (client.focused) score += 20;
+    if (client.visibilityState === 'visible') score += 10;
+  } catch (e) { return -1; }
+  return score;
+}
+function openExact(url, allowOpenWindow) {
+  return clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+    var ranked = list.map(function (c) { return { c: c, score: clientRank(c, url) }; })
+      .filter(function (r) { return r.score >= 0; })
+      .sort(function (a, b) { return b.score - a.score; });
+    if (!ranked.length) {
+      return allowOpenWindow ? clients.openWindow(url) : null;
+    }
+    var client = ranked[0].c;
+    var done = function (c) {
+      c = c || client;
+      try { c.postMessage({ type: 'awr-deep-link', url: url }); } catch (e) {}
+      return 'focus' in c ? c.focus().catch(function () { return c; }) : c;
+    };
+    if (samePage(client.url, url)) return done(client);
+    if ('navigate' in client) {
+      return client.navigate(url).then(done).catch(function () {
+        return allowOpenWindow ? clients.openWindow(url) : done(client);
+      });
+    }
+    return allowOpenWindow ? clients.openWindow(url) : done(client);
+  });
+}
+/* Correction loop: OneSignal's own click handler may open/focus its
+   launch URL a moment after ours runs. Re-assert the exact target for a
+   few seconds so the reader always ends on that particular update —
+   in the installed app window when present, else the browser tab. */
+function openExactRepeated(url) {
+  var delays = [0, 500, 1100, 2000, 3200];
+  return delays.reduce(function (chain, delay, idx) {
+    return chain.then(function () {
+      return new Promise(function (resolve) { setTimeout(resolve, idx ? delay - delays[idx - 1] : 0); });
+    }).then(function () {
+      return clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+        var focusedWrong = list.some(function (c) {
+          return c.focused && clientRank(c, url) >= 0 && !samePage(c.url, url);
+        });
+        var anySameOrigin = list.some(function (c) { return clientRank(c, url) >= 0; });
+        var atTarget = list.some(function (c) { return samePage(c.url, url); });
+        if (idx === 0 || focusedWrong || !anySameOrigin) {
+          return openExact(url, idx >= 1 || !anySameOrigin);
+        }
+        if (atTarget) return openExact(url, false);
+        return null;
+      });
+    });
+  }, Promise.resolve());
 }
 
 /* EVERY-UPDATE alerts (Joshua 2026-12-18): every site update in feed.xml
@@ -296,20 +449,20 @@ self.addEventListener('message', function (e) {
   }
 });
 self.addEventListener('notificationclick', function (e) {
-  /* Tapping the notification reads that update: red count goes down. */
-  e.waitUntil(markUnreadRead({ key: e.notification.tag || '', title: e.notification.title || '' }));
-  var target = exactTarget(e.notification);
-  if (!target) return; /* OneSignal handles its own exact launch URL. */
-  if (e.notification.data && e.notification.data.url) {
-    /* Native AWR alert: go straight to the exact article/section. */
-    e.notification.close();
-    e.waitUntil(openExact(target));
-    return;
-  }
-  /* OneSignal alert whose launch URL may be homepage-only: let OneSignal
-     record/open first, then correct the opened tab to the exact update.
-     This preserves OneSignal click handling while never leaving a
-     football/article alert stranded at the homepage top. */
-  e.waitUntil(new Promise(function (resolve) { setTimeout(resolve, 900); })
-    .then(function () { return openExact(target); }));
+  /* One waitUntil chain: mark read, resolve the exact update (stamped
+     awrTarget / Additional Data url / launch URL / Safest-Football
+     section / unread+feed title match), then land there and keep
+     re-asserting briefly so OneSignal's own homepage open cannot win
+     the race. Works for native alerts, OneSignal pushes, action
+     buttons, browser tabs and the installed standalone app. */
+  e.notification.close();
+  e.waitUntil(
+    markUnreadRead({ key: e.notification.tag || '', title: e.notification.title || '' })
+      .then(function () { return resolveTarget(e.notification); })
+      .then(function (target) {
+        if (!target) target = self.location.origin + '/';
+        return openExactRepeated(target);
+      })
+      .catch(function () { return clients.openWindow(self.location.origin + '/'); })
+  );
 });
