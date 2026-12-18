@@ -1,11 +1,13 @@
-/* AWR free notification subscription (2026-12-18)
-   Email alerts via follow.it automatic feed detection: JS posts the
-   visitor's email in the background (fetch, no-cors) to
-   https://api.follow.it/subscribe so the visitor never leaves AWR and never
-   sees follow.it's install-app page/popup. follow.it uses the page
-   referrer to find this site's RSS feed (/feed.xml) — keep
-   referrerPolicy 'unsafe-url'; never suppress the referrer.
-   Free, opt-in only, unsubscribe anytime. No spam. */
+/* AWR free phone alerts (2026-12-18, v3)
+   Native browser notifications only — NO follow.it, NO email form, NO
+   redirect, NO install page, NO security-check page. Tapping "Turn on
+   phone alerts" asks the phone/browser for notification permission and
+   registers /awr-sw.js, which checks /feed.xml (daily bulletin, trending,
+   football/Safest Legs) and notifies on new items. Background delivery
+   depends on the phone/browser (Periodic Background Sync on installed
+   Chrome/Android; otherwise checks when the site is opened). True instant
+   push to every phone needs a free push-provider account (OneSignal App
+   ID from Joshua) — do not claim that until it is added. */
 (function () {
   if (document.getElementById('awrNotifyBtn')) return;
   var css = ''
@@ -14,9 +16,8 @@
     + '#awrNotifyPanel{position:fixed;left:14px;bottom:128px;max-height:calc(100dvh - 150px);overflow:auto;z-index:9999;width:min(340px,calc(100vw - 28px));background:#fffdf4;color:#10233f;border:2px solid #f5c542;border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.4);padding:18px;font-family:Arial,sans-serif}'
     + '#awrNotifyPanel h2{margin:0 28px 8px 0;font-size:19px;color:#0a2350}'
     + '#awrNotifyPanel p{margin:0 0 12px;font-size:14px;line-height:1.5}'
-    + '#awrNotifyPanel form{display:flex;gap:8px}'
-    + '#awrNotifyPanel input[type=email]{flex:1;min-width:0;padding:12px;border:2px solid #d9c27a;border-radius:12px;background:#fbf3dd;color:#10233f;font-size:15px}'
-    + '#awrNotifyPanel button[type=submit]{background:#d92323;color:#fff;border:0;border-radius:12px;padding:12px 16px;font-weight:800;cursor:pointer}'
+    + '#awrNotifyOn{width:100%;background:#d92323;color:#fff;border:0;border-radius:12px;padding:14px 16px;font-weight:800;font-size:15px;cursor:pointer}'
+    + '#awrNotifyOn:disabled{opacity:.6}'
     + '#awrNotifyClose{position:absolute;top:8px;right:12px;background:none;border:0;font-size:22px;cursor:pointer;color:#10233f}'
     + '#awrNotifyPanel .small{font-size:12px;color:#52627d;margin-top:10px}'
     + '#awrNotifyPanel .noinstall{background:#eaf7ea;border:1px solid #7bb87b;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:700;color:#14532d}'
@@ -38,54 +39,75 @@
   var panel = document.createElement('div');
   panel.id = 'awrNotifyPanel';
   panel.setAttribute('role', 'dialog');
-  panel.setAttribute('aria-label', 'Subscribe to free Africa World Report notifications');
+  panel.setAttribute('aria-label', 'Turn on free Africa World Report phone alerts');
   panel.hidden = true;
   panel.innerHTML = ''
     + '<button id="awrNotifyClose" type="button" aria-label="Close">×</button>'
     + '<h2>Get AWR alerts free 🔔</h2>'
-    + '<p>Daily bulletin, trending stories and football — including our Safest Legs (about 2.5 odds) — sent to your email, so the alert lands on your phone. Free forever. No spam.</p>'
-    + '<p class="noinstall">✅ No install needed. Do not install any app — just enter your email here and check your inbox to confirm.</p>'
-    + '<form id="awrNotifyForm">'
-    + '<input type="email" name="email" required placeholder="Your email address" aria-label="Email address" autocomplete="email">'
-    + '<button type="submit">Subscribe</button>'
-    + '</form>'
+    + '<p>Daily bulletin, trending stories and football — including our Safest Legs (about 2.5 odds) — as notifications on your phone. Free forever. No spam.</p>'
+    + '<p class="noinstall">✅ Stay on this site: no email form, no install, no security-check page. Just tap the button and allow notifications.</p>'
+    + '<button id="awrNotifyOn" type="button">🔔 Turn on phone alerts</button>'
     + '<p id="awrNotifyStatus" role="status" aria-live="polite"></p>'
-    + '<p class="small">After you subscribe, check your inbox (and spam/promotions) and confirm. Alerts then come by email to your phone. Unsubscribe anytime with one click. Football codes are analysis only — no guaranteed win, 18+ only, never stake money you cannot afford to lose.</p>'
-    + '<p class="small">More ways: <a href="/subscribe.html">how alerts work</a> · <a href="/feed.xml">RSS feed</a></p>';
+    + '<p class="small">Your phone will ask “Allow notifications?” — tap Allow. You can turn alerts off anytime in your browser/site settings. Football codes are analysis only — no guaranteed win, 18+ only, never stake money you cannot afford to lose.</p>'
+    + '<p class="small">More ways: <a href="/subscribe.html">how alerts work</a> · <a href="https://www.youtube.com/@AWRTVNews?sub_confirmation=1" target="_blank" rel="noopener">AWR TV YouTube bell</a> · <a href="/feed.xml">RSS feed</a></p>';
   document.body.appendChild(panel);
 
-  panel.querySelector('#awrNotifyForm').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var form = e.target;
-    var email = form.querySelector('input[type=email]').value.trim();
-    var status = panel.querySelector('#awrNotifyStatus');
-    var button = form.querySelector('button[type=submit]');
-    if (!email) return;
-    button.disabled = true;
-    status.textContent = 'Sending… please wait.';
-    var body = new URLSearchParams();
-    body.set('email', email);
-    var ctrl = ('AbortController' in window) ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function(){ctrl.abort();}, 20000) : null;
-    fetch('https://api.follow.it/subscribe', {
-      signal: ctrl ? ctrl.signal : undefined,
-      method: 'POST',
-      mode: 'no-cors',
-      referrerPolicy: 'unsafe-url',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: body.toString()
-    }).then(function () { if (timer) clearTimeout(timer);
-      status.textContent = '✅ Request sent — no install needed. Now check your email inbox (and spam/promotions) and confirm, so alerts start coming to your phone.';
-      form.reset();
-    }).catch(function () { if (timer) clearTimeout(timer);
-      status.textContent = 'Request sent — no install needed. Please check your email inbox (and spam/promotions) in a few minutes and confirm. If nothing arrives, try again.';
-    }).finally(function () { button.disabled = false; });
+  var status = panel.querySelector('#awrNotifyStatus');
+  var onBtn = panel.querySelector('#awrNotifyOn');
+
+  function registerSW() {
+    if (!('serviceWorker' in navigator)) return Promise.reject(new Error('no-sw'));
+    return navigator.serviceWorker.register('/awr-sw.js', { scope: '/' });
+  }
+
+  // If permission was already granted, quietly check for a new item.
+  if ('Notification' in window && Notification.permission === 'granted') {
+    registerSW().then(function (reg) {
+      if (reg.active) reg.active.postMessage({ type: 'awr-check-feed' });
+    }).catch(function () {});
+  }
+
+  onBtn.addEventListener('click', function () {
+    if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+      status.textContent = 'This browser cannot show phone alerts. Please use Chrome on Android, or subscribe to AWR TV on YouTube and turn on the bell.';
+      return;
+    }
+    onBtn.disabled = true;
+    status.textContent = 'Asking your phone for permission…';
+    Notification.requestPermission().then(function (perm) {
+      if (perm !== 'granted') {
+        status.textContent = 'Alerts are off because permission was not allowed. Tap the button again and choose Allow, or allow notifications for this site in your browser settings.';
+        onBtn.disabled = false;
+        return null;
+      }
+      return registerSW().then(function (reg) {
+        var jobs = [];
+        if ('periodicSync' in reg) {
+          jobs.push(reg.periodicSync.register('awr-feed-check', { minInterval: 60 * 60 * 1000 }).catch(function () {}));
+        }
+        return Promise.all(jobs).then(function () { return navigator.serviceWorker.ready; }).then(function (ready) {
+          if (ready.active) ready.active.postMessage({ type: 'awr-check-feed', notifyFirst: true });
+          return ready.showNotification('Africa World Report alerts are ON 🔔', {
+            body: 'You will get AWR bulletin, trending and football Safest Legs alerts on this phone.',
+            icon: '/favicon-192x192.png',
+            badge: '/favicon-192x192.png',
+            tag: 'awr-alerts-on',
+            data: { url: '/#safest-legs' }
+          });
+        });
+      }).then(function () {
+        status.textContent = '✅ Alerts are ON for this phone. Stay on this site — nothing else to install or confirm.';
+        onBtn.textContent = '✅ Phone alerts are ON';
+      });
+    }).catch(function () {
+      status.textContent = 'Could not turn alerts on in this browser. Please try Chrome on Android, or use the AWR TV YouTube bell below.';
+      onBtn.disabled = false;
+    });
   });
 
   function toggle(open) {
     panel.hidden = !open;
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (open) { var i = panel.querySelector('input'); if (i) i.focus(); }
   }
   btn.addEventListener('click', function () { toggle(panel.hidden); });
   panel.querySelector('#awrNotifyClose').addEventListener('click', function () { toggle(false); });
