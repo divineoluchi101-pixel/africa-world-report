@@ -1,4 +1,4 @@
-/* v13 install-app: Install AWR TV News web-app button/prompt (beforeinstallprompt, fallback instructions, hidden when installed/standalone); manifest name/short_name AWR TV News, spherical PNG icons. v12 every-update: each feed.xml update alerts separately with its topic + exact link (awr-sw.js). OneSignal instant send per update is an autopilot step (see NOTES.md) — no API key in site code. v11 PNG icon: OneSignal sends must use PNG spherical logo (notification-icon-256.png / dashboard upload), never SVG (Android shows A/bell). awr-sw.js rewrites showNotification icon/badge to embedded PNG. */
+/* v14 install-then-notifications: professional two-step flow — install success (appinstalled / accepted prompt / manual continue / first standalone app open) pops Step 2 Turn on notifications; Allow clears to Successful; Not now snoozes; denied shows settings guidance. v13 install-app: Install AWR TV News web-app button/prompt (beforeinstallprompt, fallback instructions, hidden when installed/standalone); manifest name/short_name AWR TV News, spherical PNG icons. v12 every-update: each feed.xml update alerts separately with its topic + exact link (awr-sw.js). OneSignal instant send per update is an autopilot step (see NOTES.md) — no API key in site code. v11 PNG icon: OneSignal sends must use PNG spherical logo (notification-icon-256.png / dashboard upload), never SVG (Android shows A/bell). awr-sw.js rewrites showNotification icon/badge to embedded PNG. */
 /* AWR free phone alerts (2026-12-18, v10 spherical logo + exact deep links + OneSignal instant push)
    Native browser notifications only — NO follow.it, NO email form, NO
    redirect, NO install page, NO security-check page. Tapping "Turn on
@@ -177,6 +177,13 @@
     + 'body.awr-subbar-on #awrInstallBtn{bottom:calc(120px + env(safe-area-inset-bottom,0px))}'
     + 'body.awr-subbar-on #awrInstallPanel{bottom:calc(174px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 196px)}'
     + '@media(max-width:820px){#awrNotifyBtn{padding:10px 14px;font-size:13px}#awrInstallBtn{font-size:13px;padding:6px 12px 6px 7px}#awrInstallBtn img{width:27px;height:27px}}'
+    + '#awrNotifyPanel .stepbadge{display:inline-block;background:#0a2350;color:#ffd84d;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px}'
+    + '#awrNotifyPanel .applogo{width:64px;height:64px;border-radius:50%;display:block;margin:0 auto 8px}'
+    + '#awrNotifyPanel .benefits{margin:0 0 12px;padding:0;list-style:none;font-size:14px;line-height:1.45}'
+    + '#awrNotifyPanel .benefits li{margin:6px 0;padding-left:26px;position:relative}'
+    + '#awrNotifyPanel .benefits li:before{content:"✓";position:absolute;left:2px;color:#14803c;font-weight:900}'
+    + '#awrNotifyLater{width:100%;background:transparent;color:#52627d;border:0;padding:10px;font-weight:700;font-size:14px;cursor:pointer}'
+    + '#awrInstallContinue{width:100%;background:#fff;color:#0a2350;border:2px solid #0a2350;border-radius:12px;padding:12px 16px;font-weight:800;font-size:15px;cursor:pointer;margin-top:10px}'
     + '@media(prefers-reduced-motion:reduce){#awrNotifyBtn,#awrNotifyPanel,#awrInstallBtn,#awrInstallPanel{transition:none}}';
   var style = document.createElement('style');
   style.textContent = css;
@@ -197,10 +204,13 @@
   panel.hidden = true;
   panel.innerHTML = ''
     + '<button id="awrNotifyClose" type="button" aria-label="Close">×</button>'
-    + '<h2>Get AWR alerts free 🔔</h2>'
-    + '<p>Daily bulletin, trending stories and football — including our Safest Legs (about 2.5 odds) — as notifications on your phone. Free forever. No spam.</p>'
-    + '<p class="noinstall">✅ Stay on this site: no email form, no security-check page. Just tap the button and allow notifications.</p>'
-    + '<button id="awrNotifyOn" type="button">🔔 Turn on phone alerts</button>'
+    + '<img class="applogo" src="/awr-logo-spherical.svg?v=20261218-spherical-logo-v10" alt="AWR TV News logo">'
+    + '<div style="text-align:center"><span class="stepbadge" id="awrNotifyStep">Free alerts</span></div>'
+    + '<h2 style="text-align:center">Turn on notifications</h2>'
+    + '<p style="text-align:center">Get every AWR TV News update on this phone — free, no spam, turn off anytime.</p>'
+    + '<ul class="benefits"><li>Daily bulletin &amp; breaking trending stories</li><li>Football news &amp; Safest Legs codes (18+, analysis only)</li><li>Each alert opens that exact story — never just the homepage</li></ul>'
+    + '<button id="awrNotifyOn" type="button">🔔 Turn on notifications</button>'
+    + '<button id="awrNotifyLater" type="button">Not now</button>'
     + '<p id="awrNotifyStatus" role="status" aria-live="polite"></p>'
     + '<p class="small">Your phone will ask “Allow notifications?” — tap Allow. You can turn alerts off anytime in your browser/site settings. Football codes are analysis only — no guaranteed win, 18+ only, never stake money you cannot afford to lose.</p>'
     + '<p class="small">More ways: <a href="/subscribe.html">how alerts work</a> · <a href="https://www.youtube.com/@AWRTVNews?sub_confirmation=1" target="_blank" rel="noopener">AWR TV YouTube bell</a> · <a href="/feed.xml">RSS feed</a></p>';
@@ -218,64 +228,106 @@
       standalone = window.matchMedia('(display-mode: standalone)').matches ||
         window.navigator.standalone === true;
     } catch (e) {}
-    if (standalone) return;
     var deferredPrompt = null;
-    var installBtn = document.createElement('button');
-    installBtn.id = 'awrInstallBtn';
-    installBtn.type = 'button';
-    installBtn.setAttribute('aria-haspopup', 'dialog');
-    installBtn.setAttribute('aria-expanded', 'false');
-    installBtn.innerHTML = '<img src="/awr-logo-spherical.svg?v=20261218-spherical-logo-v10" alt="">📲 Install AWR TV News app';
-    document.body.appendChild(installBtn);
-    var installPanel = document.createElement('div');
-    installPanel.id = 'awrInstallPanel';
-    installPanel.setAttribute('role', 'dialog');
-    installPanel.setAttribute('aria-label', 'Install the AWR TV News web app');
-    installPanel.hidden = true;
+    var installBtn = null, installPanel = null;
     var isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent || '');
-    installPanel.innerHTML = ''
-      + '<button id="awrInstallClose" type="button" aria-label="Close">×</button>'
-      + '<img class="applogo" src="/awr-logo-spherical.svg?v=20261218-spherical-logo-v10" alt="AWR TV News logo">'
-      + '<h2 style="text-align:center">AWR TV News</h2>'
-      + '<p style="text-align:center">Install the free AWR TV News web app on your phone — daily bulletin, trending stories and football, one tap from your home screen. No app store, no payment.</p>'
-      + '<button id="awrInstallNow" type="button">📲 Install app now</button>'
-      + '<p class="small" id="awrInstallHelp">' + (isIOS
-          ? 'On iPhone: tap Share, then “Add to Home Screen”, then Add. The AWR TV News logo will appear on your home screen.'
-          : 'If the install box does not appear, tap your browser menu (⋮), then “Install app” or “Add to Home screen”.') + '</p>';
-    document.body.appendChild(installPanel);
-    function setInstallOpen(open) {
-      installPanel.hidden = !open;
-      installBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+
+    function hideInstallUI() {
+      if (installBtn) installBtn.remove();
+      if (installPanel) installPanel.remove();
+      installBtn = installPanel = null;
     }
-    installBtn.addEventListener('click', function () { setInstallOpen(installPanel.hidden); });
-    installPanel.querySelector('#awrInstallClose').addEventListener('click', function () { setInstallOpen(false); });
+    function afterInstall(source) {
+      try {
+        localStorage.setItem('awr-app-installed', '1');
+        localStorage.setItem('awr-notif-after-install', 'pending');
+      } catch (e) {}
+      hideInstallUI();
+      /* Step 2 pops immediately after install success (Joshua 2026-12-18).
+         On iPhone the permission must be granted inside the installed app,
+         so there we guide them to open the home-screen icon — the pending
+         flag then pops Step 2 on first app open. */
+      setTimeout(function () {
+        if (isIOS && !standalone) showOpenAppGuide();
+        else promptNotificationsAfterInstall(source);
+      }, 650);
+    }
+    window.__awrAfterInstall = afterInstall;
+
+    if (!standalone) {
+      installBtn = document.createElement('button');
+      installBtn.id = 'awrInstallBtn';
+      installBtn.type = 'button';
+      installBtn.setAttribute('aria-haspopup', 'dialog');
+      installBtn.setAttribute('aria-expanded', 'false');
+      installBtn.innerHTML = '<img src="/awr-logo-spherical.svg?v=20261218-spherical-logo-v10" alt="">📲 Install AWR TV News app';
+      document.body.appendChild(installBtn);
+      installPanel = document.createElement('div');
+      installPanel.id = 'awrInstallPanel';
+      installPanel.setAttribute('role', 'dialog');
+      installPanel.setAttribute('aria-label', 'Install the AWR TV News web app');
+      installPanel.hidden = true;
+      installPanel.innerHTML = ''
+        + '<button id="awrInstallClose" type="button" aria-label="Close">×</button>'
+        + '<img class="applogo" src="/awr-logo-spherical.svg?v=20261218-spherical-logo-v10" alt="AWR TV News logo">'
+        + '<div style="text-align:center"><span style="display:inline-block;background:#0a2350;color:#ffd84d;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px">Step 1 of 2 · Install</span></div>'
+        + '<h2 style="text-align:center">AWR TV News</h2>'
+        + '<p style="text-align:center">Install the free AWR TV News web app on your phone — daily bulletin, trending stories and football, one tap from your home screen. No app store, no payment. Next, we’ll turn on notifications.</p>'
+        + '<button id="awrInstallNow" type="button">📲 Install app now</button>'
+        + '<button id="awrInstallContinue" type="button" hidden>I’ve installed it — continue</button>'
+        + '<p class="small" id="awrInstallHelp">' + (isIOS
+            ? 'On iPhone: tap Share, then “Add to Home Screen”, then Add. Then tap “I’ve installed it — continue”.'
+            : 'If the install box does not appear, tap your browser menu (⋮), then “Install app” or “Add to Home screen”, then tap “I’ve installed it — continue”.') + '</p>';
+      document.body.appendChild(installPanel);
+      var setInstallOpen = function (open) {
+        if (!installPanel || !installBtn) return;
+        installPanel.hidden = !open;
+        installBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) {
+          var c = installPanel.querySelector('#awrInstallContinue');
+          if (c && !deferredPrompt) c.hidden = false;
+          var now = installPanel.querySelector('#awrInstallNow');
+          if (now) now.focus();
+        }
+      };
+      installBtn.addEventListener('click', function () { setInstallOpen(installPanel.hidden); });
+      installPanel.querySelector('#awrInstallClose').addEventListener('click', function () { setInstallOpen(false); });
+      installPanel.querySelector('#awrInstallContinue').addEventListener('click', function () {
+        afterInstall('manual');
+      });
+      installPanel.querySelector('#awrInstallNow').addEventListener('click', function () {
+        if (!deferredPrompt) {
+          var help = installPanel.querySelector('#awrInstallHelp');
+          help.textContent = isIOS
+            ? 'On iPhone: tap Share, then “Add to Home Screen”, then Add. The AWR TV News logo will appear on your home screen — then tap “I’ve installed it — continue” below.'
+            : 'Tap your browser menu (⋮) at the top, then “Install app” or “Add to Home screen”, then Install/Add. The AWR TV News logo will appear on your home screen — then tap “I’ve installed it — continue” below.';
+          help.style.fontWeight = '700';
+          installPanel.querySelector('#awrInstallContinue').hidden = false;
+          return;
+        }
+        var promptEvent = deferredPrompt;
+        deferredPrompt = null;
+        promptEvent.prompt();
+        if (promptEvent.userChoice) {
+          promptEvent.userChoice.then(function (choice) {
+            if (choice && choice.outcome === 'accepted') afterInstall('prompt-accepted');
+          }).catch(function () {});
+        }
+      });
+    }
     window.addEventListener('beforeinstallprompt', function (e) {
       e.preventDefault();
       deferredPrompt = e;
     });
     window.addEventListener('appinstalled', function () {
       deferredPrompt = null;
-      installBtn.remove();
-      installPanel.remove();
+      afterInstall('appinstalled');
     });
-    installPanel.querySelector('#awrInstallNow').addEventListener('click', function () {
-      if (!deferredPrompt) {
-        var help = installPanel.querySelector('#awrInstallHelp');
-        help.textContent = isIOS
-          ? 'On iPhone: tap Share, then “Add to Home Screen”, then Add. The AWR TV News logo will appear on your home screen.'
-          : 'Tap your browser menu (⋮) at the top, then “Install app” or “Add to Home screen”, then Install/Add. The AWR TV News logo will appear on your home screen.';
-        help.style.fontWeight = '700';
-        return;
-      }
-      var promptEvent = deferredPrompt;
-      deferredPrompt = null;
-      promptEvent.prompt();
-      if (promptEvent.userChoice) {
-        promptEvent.userChoice.then(function (choice) {
-          if (choice && choice.outcome === 'accepted') setInstallOpen(false);
-        }).catch(function () {});
-      }
-    });
+    /* First open of the installed app: pop Step 2 if it is still pending
+       (or was never offered), unless already granted/done/snoozed. */
+    if (standalone) {
+      setTimeout(function () { maybePromptOnAppOpen(); }, 900);
+    }
   })();
 
   /* Joshua positioning (2026-12-18): Free alerts rests low at bottom-left;
@@ -298,6 +350,81 @@
     window.addEventListener('resize', syncBar);
     syncBar();
   })();
+
+
+  /* Professional install -> notifications flow (Joshua 2026-12-18):
+     Step 1 Install app -> Step 2 pop "Turn on notifications" -> Allow ->
+     panel clears to Successful. Not now snoozes 7 days; denied shows
+     phone-settings guidance (browser will not re-ask). Sound/beep,
+     vibration and heads-up pop-out are controlled by the phone's
+     notification category — we ask for Alerting in the guidance, never
+     promise what the phone controls. */
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function notifSnoozed() {
+    var until = parseInt(lsGet('awr-notif-snooze-until') || '0', 10);
+    return until && Date.now() < until;
+  }
+  function setStepBadge(text) {
+    var b = document.getElementById('awrNotifyStep');
+    if (b) b.textContent = text;
+  }
+  function openNotifyPanel(focusBtn) {
+    toggle(true);
+    if (focusBtn) setTimeout(function () {
+      var b = document.getElementById('awrNotifyOn');
+      if (b && !b.disabled) b.focus();
+    }, 60);
+  }
+  function promptNotificationsAfterInstall(source) {
+    if (!('Notification' in window)) return;
+    if (Notification.permission === 'granted') {
+      lsSet('awr-notif-after-install', 'done');
+      setStepBadge('Step 2 of 2 · Notifications');
+      openNotifyPanel(false);
+      completeAlertsOn(true);
+      return;
+    }
+    if (Notification.permission === 'denied') { showDeniedGuidance(); return; }
+    setStepBadge('Step 2 of 2 · Notifications');
+    openNotifyPanel(true);
+  }
+  function maybePromptOnAppOpen() {
+    if (!('Notification' in window)) return;
+    if (Notification.permission === 'granted') {
+      if (lsGet('awr-notif-after-install') === 'pending') {
+        lsSet('awr-notif-after-install', 'done');
+        setStepBadge('Step 2 of 2 · Notifications');
+        openNotifyPanel(false);
+        completeAlertsOn(true);
+      }
+      return;
+    }
+    if (lsGet('awr-notif-after-install') === 'done' || notifSnoozed()) return;
+    if (Notification.permission === 'denied') {
+      if (lsGet('awr-notif-after-install') === 'pending') showDeniedGuidance();
+      return;
+    }
+    lsSet('awr-app-installed', '1');
+    setStepBadge('Step 2 of 2 · Notifications');
+    openNotifyPanel(true);
+  }
+  function showOpenAppGuide() {
+    setStepBadge('Step 2 of 2 · Notifications');
+    var st = document.getElementById('awrNotifyStatus');
+    var b = document.getElementById('awrNotifyOn');
+    if (b) { b.textContent = 'Open the AWR TV News app icon'; b.disabled = true; }
+    if (st) st.textContent = '✅ Installed. Now open AWR TV News from your home screen — “Turn on notifications” will pop up there. Tap it and choose Allow.';
+    openNotifyPanel(false);
+  }
+  function showDeniedGuidance() {
+    setStepBadge('Step 2 of 2 · Notifications');
+    var st = document.getElementById('awrNotifyStatus');
+    var b = document.getElementById('awrNotifyOn');
+    if (b) { b.textContent = 'I’ve allowed it — check again'; b.disabled = false; }
+    if (st) st.textContent = 'Notifications are blocked for this site/app. On your phone: long-press the AWR notification or app icon → Notifications → turn ON, set to Alerting, with sound, vibration and pop-up/heads-up on. Then tap “check again”.';
+    openNotifyPanel(true);
+  }
 
   var status = panel.querySelector('#awrNotifyStatus');
   var onBtn = panel.querySelector('#awrNotifyOn');
@@ -389,6 +516,7 @@
   function showSuccess() {
     panel.innerHTML = '<div class="success" role="status" aria-live="polite"><div class="tick">✅</div><h2>Successful</h2><p>Phone alerts are ON for this phone.</p><div class="codes" id="awrWelcomeCodes">🎯 Loading today\u2019s Safest Legs codes\u2026</div><p class="small">Analysis only — no guaranteed win, 18+ only. <a href="https://africaworldreport.com.ng/#safest-legs">See today\u2019s matches</a></p></div>';
     btn.textContent = '✅ Alerts ON';
+    lsSet('awr-notif-after-install', 'done');
     clearTimeout(successTimer);
     successTimer = setTimeout(function () { toggle(false); }, 9000);
   }
@@ -402,46 +530,67 @@
     }
   }
 
+  function completeAlertsOn(alreadyGranted) {
+    showSuccess();
+    window.__awrOneSignalOptIn();
+    return registerSW().then(function (reg) {
+      var jobs = [];
+      if ('periodicSync' in reg) {
+        jobs.push(reg.periodicSync.register('awr-feed-check', { minInterval: 60 * 60 * 1000 }).catch(function () {}));
+      }
+      return Promise.all(jobs).then(function () { return navigator.serviceWorker.ready; }).then(function (ready) {
+        if (ready.active) ready.active.postMessage({ type: 'awr-check-feed' });
+        return fetchSafestCodes().then(function (codes) {
+          fillSuccessCodes(codes);
+          if (!alreadyGranted) return welcomeNotification(ready, codes);
+          var seen = lsGet('awr-welcome-codes-date');
+          if (seen !== todayKey() && codes && codes.isToday) return welcomeNotification(ready, codes);
+          return null;
+        });
+      });
+    }).catch(function () {});
+  }
   onBtn.addEventListener('click', function () {
     if (!('Notification' in window) || !('serviceWorker' in navigator)) {
       status.textContent = 'This browser cannot show phone alerts. Please use Chrome on Android, or subscribe to AWR TV on YouTube and turn on the bell.';
+      return;
+    }
+    if (Notification.permission === 'granted') { completeAlertsOn(true); return; }
+    if (Notification.permission === 'denied') {
+      status.textContent = 'Still blocked. Allow notifications for AWR TV News in your phone/browser settings (Alerting, sound, vibration, pop-up on), then tap “check again”.';
       return;
     }
     onBtn.disabled = true;
     status.textContent = 'Asking your phone for permission…';
     Notification.requestPermission().then(function (perm) {
       if (perm !== 'granted') {
-        status.textContent = 'Alerts are off because permission was not allowed. Tap the button again and choose Allow, or allow notifications for this site in your browser settings.';
         onBtn.disabled = false;
+        if (perm === 'denied') { showDeniedGuidance(); return null; }
+        status.textContent = 'Alerts are off because permission was not allowed. Tap “Turn on notifications” again and choose Allow.';
         return null;
       }
-      showSuccess();
-      window.__awrOneSignalOptIn();
-      return registerSW().then(function (reg) {
-        var jobs = [];
-        if ('periodicSync' in reg) {
-          jobs.push(reg.periodicSync.register('awr-feed-check', { minInterval: 60 * 60 * 1000 }).catch(function () {}));
-        }
-        return Promise.all(jobs).then(function () { return navigator.serviceWorker.ready; }).then(function (ready) {
-          if (ready.active) ready.active.postMessage({ type: 'awr-check-feed' });
-          return fetchSafestCodes().then(function (codes) {
-            fillSuccessCodes(codes);
-            return welcomeNotification(ready, codes);
-          });
-        });
-      });
+      return completeAlertsOn(false);
     }).catch(function () {
       if ('Notification' in window && Notification.permission === 'granted') return;
       status.textContent = 'Could not turn alerts on in this browser. Please try Chrome on Android, or use the AWR TV YouTube bell below.';
       onBtn.disabled = false;
     });
   });
+  var laterBtn = panel.querySelector('#awrNotifyLater');
+  if (laterBtn) laterBtn.addEventListener('click', function () {
+    lsSet('awr-notif-snooze-until', String(Date.now() + 7 * 24 * 60 * 60 * 1000));
+    toggle(false);
+  });
 
   function toggle(open) {
     panel.hidden = !open;
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
-  btn.addEventListener('click', function () { toggle(panel.hidden); });
-  panel.querySelector('#awrNotifyClose').addEventListener('click', function () { toggle(false); });
+  btn.addEventListener('click', function () {
+    if (panel.hidden && 'Notification' in window && Notification.permission === 'granted' &&
+        !document.getElementById('awrWelcomeCodes')) { toggle(true); completeAlertsOn(true); return; }
+    toggle(panel.hidden);
+  });
+  panel.querySelector('#awrNotifyClose').addEventListener('click', function () { lsSet('awr-notif-snooze-until', String(Date.now() + 24 * 60 * 60 * 1000)); toggle(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') toggle(false); });
 })();
