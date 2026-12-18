@@ -1,4 +1,4 @@
-/* v15 install-button-visible: Install button forced visible (!important display/visibility/opacity, top z-index), clear bottom-left position above Free alerts, larger label; cache-busted v15 on all pages (Joshua refreshed and saw no Install button — stale HTML/JS cache). v14 install-then-notifications: professional two-step flow — install success (appinstalled / accepted prompt / manual continue / first standalone app open) pops Step 2 Turn on notifications; Allow clears to Successful; Not now snoozes; denied shows settings guidance. v13 install-app: Install AWR TV News web-app button/prompt (beforeinstallprompt, fallback instructions, hidden when installed/standalone); manifest name/short_name AWR TV News, spherical PNG icons. v12 every-update: each feed.xml update alerts separately with its topic + exact link (awr-sw.js). OneSignal instant send per update is an autopilot step (see NOTES.md) — no API key in site code. v11 PNG icon: OneSignal sends must use PNG spherical logo (notification-icon-256.png / dashboard upload), never SVG (Android shows A/bell). awr-sw.js rewrites showNotification icon/badge to embedded PNG. */
+/* v16 add-us-on-google: visible white "Add us on Google" pill above Install (bottom-left stack, rises above sticky subscribe bar) linking to Google's official Preferred Sources deeplink https://www.google.com/preferences/source?q=africaworldreport.com.ng — reader taps Add/confirm there so AWR can appear more in their Google Top Stories/Search; also linked in Free alerts panel + subscribe.html. Eligibility is Google-controlled (domain must appear in source preferences tool); never claim guaranteed ranking. v15 install-button-visible: Install button forced visible (!important display/visibility/opacity, top z-index), clear bottom-left position above Free alerts, larger label; cache-busted v15 on all pages (Joshua refreshed and saw no Install button — stale HTML/JS cache). v14 install-then-notifications: professional two-step flow — install success (appinstalled / accepted prompt / manual continue / first standalone app open) pops Step 2 Turn on notifications; Allow clears to Successful; Not now snoozes; denied shows settings guidance. v13 install-app: Install AWR TV News web-app button/prompt (beforeinstallprompt, fallback instructions, hidden when installed/standalone); manifest name/short_name AWR TV News, spherical PNG icons. v12 every-update: each feed.xml update alerts separately with its topic + exact link (awr-sw.js). OneSignal instant send per update is an autopilot step (see NOTES.md) — no API key in site code. v11 PNG icon: OneSignal sends must use PNG spherical logo (notification-icon-256.png / dashboard upload), never SVG (Android shows A/bell). awr-sw.js rewrites showNotification icon/badge to embedded PNG. */
 /* AWR free phone alerts (2026-12-18, v10 spherical logo + exact deep links + OneSignal instant push)
    Native browser notifications only — NO follow.it, NO email form, NO
    redirect, NO install page, NO security-check page. Tapping "Turn on
@@ -176,7 +176,11 @@
     + '#awrInstallPanel .small{font-size:12px;color:#52627d}'
     + 'body.awr-subbar-on #awrInstallBtn{bottom:calc(128px + env(safe-area-inset-bottom,0px))!important}'
     + 'body.awr-subbar-on #awrInstallPanel{bottom:calc(174px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 196px)}'
-    + '@media(max-width:820px){#awrNotifyBtn{padding:10px 14px;font-size:13px}#awrInstallBtn{font-size:13px;padding:6px 12px 6px 7px}#awrInstallBtn img{width:27px;height:27px}}'
+    + '#awrGoogleBtn{position:fixed!important;left:12px!important;bottom:calc(126px + env(safe-area-inset-bottom,0px))!important;transition:bottom .35s ease;z-index:9997!important;display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;align-items:center;gap:8px;background:#fff;color:#1f1f1f;border:2px solid #dadce0;border-radius:999px;padding:9px 16px 9px 12px;font:700 14px Arial,sans-serif;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.28)}'
+    + '#awrGoogleBtn:hover{filter:brightness(.97);border-color:#4285f4}'
+    + '#awrGoogleBtn svg{width:20px;height:20px;display:block;flex:none}'
+    + 'body.awr-subbar-on #awrGoogleBtn{bottom:calc(184px + env(safe-area-inset-bottom,0px))!important}'
+    + '@media(max-width:820px){#awrNotifyBtn{padding:10px 14px;font-size:13px}#awrInstallBtn{font-size:13px;padding:6px 12px 6px 7px}#awrInstallBtn img{width:27px;height:27px}#awrGoogleBtn{bottom:calc(116px + env(safe-area-inset-bottom,0px))!important;font-size:13px;padding:8px 13px 8px 10px}body.awr-subbar-on #awrGoogleBtn{bottom:calc(174px + env(safe-area-inset-bottom,0px))!important}}'
     + '#awrNotifyPanel .stepbadge{display:inline-block;background:#0a2350;color:#ffd84d;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px}'
     + '#awrNotifyPanel .applogo{width:64px;height:64px;border-radius:50%;display:block;margin:0 auto 8px}'
     + '#awrNotifyPanel .benefits{margin:0 0 12px;padding:0;list-style:none;font-size:14px;line-height:1.45}'
@@ -184,7 +188,7 @@
     + '#awrNotifyPanel .benefits li:before{content:"✓";position:absolute;left:2px;color:#14803c;font-weight:900}'
     + '#awrNotifyLater{width:100%;background:transparent;color:#52627d;border:0;padding:10px;font-weight:700;font-size:14px;cursor:pointer}'
     + '#awrInstallContinue{width:100%;background:#fff;color:#0a2350;border:2px solid #0a2350;border-radius:12px;padding:12px 16px;font-weight:800;font-size:15px;cursor:pointer;margin-top:10px}'
-    + '@media(prefers-reduced-motion:reduce){#awrNotifyBtn,#awrNotifyPanel,#awrInstallBtn,#awrInstallPanel{transition:none}}';
+    + '@media(prefers-reduced-motion:reduce){#awrNotifyBtn,#awrNotifyPanel,#awrInstallBtn,#awrInstallPanel,#awrGoogleBtn{transition:none}}';
   var style = document.createElement('style');
   style.textContent = css;
   document.head.appendChild(style);
@@ -213,8 +217,23 @@
     + '<button id="awrNotifyLater" type="button">Not now</button>'
     + '<p id="awrNotifyStatus" role="status" aria-live="polite"></p>'
     + '<p class="small">Your phone will ask “Allow notifications?” — tap Allow. You can turn alerts off anytime in your browser/site settings. Football codes are analysis only — no guaranteed win, 18+ only, never stake money you cannot afford to lose.</p>'
-    + '<p class="small">More ways: <a href="/subscribe.html">how alerts work</a> · <a href="https://www.youtube.com/@AWRTVNews?sub_confirmation=1" target="_blank" rel="noopener">AWR TV YouTube bell</a> · <a href="/feed.xml">RSS feed</a></p>';
+    + '<p class="small">More ways: <a href="/subscribe.html">how alerts work</a> · <a href="https://www.youtube.com/@AWRTVNews?sub_confirmation=1" target="_blank" rel="noopener">AWR TV YouTube bell</a> · <a href="/feed.xml">RSS feed</a> · <a href="https://www.google.com/preferences/source?q=africaworldreport.com.ng" target="_blank" rel="noopener">Add us on Google</a></p>';
   document.body.appendChild(panel);
+
+  /* Add us on Google (Joshua 2026-12-18): Google Preferred Sources.
+     Official deeplink flow — reader lands in Google's source preferences
+     with africaworldreport.com.ng ready, taps Add/confirm, and AWR can
+     then appear more often in their Google Top Stories/Search. Google
+     controls eligibility/appearance; no ranking guarantee. */
+  var googleBtn = document.createElement('a');
+  googleBtn.id = 'awrGoogleBtn';
+  googleBtn.href = 'https://www.google.com/preferences/source?q=africaworldreport.com.ng';
+  googleBtn.target = '_blank';
+  googleBtn.rel = 'noopener';
+  googleBtn.setAttribute('aria-label', 'Add Africa World Report as a preferred source on Google');
+  googleBtn.title = 'Add us on Google — see AWR TV News more often in Google Search';
+  googleBtn.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>Add us on Google';
+  document.body.appendChild(googleBtn);
 
   /* Install web app (Joshua 2026-12-18): one-tap place to install the
      AWR TV News web app on the phone. Uses beforeinstallprompt where the
