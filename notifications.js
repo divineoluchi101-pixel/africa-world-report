@@ -1,4 +1,4 @@
-/* AWR free phone alerts (2026-12-18, v3)
+/* AWR free phone alerts (2026-12-18, v4)
    Native browser notifications only — NO follow.it, NO email form, NO
    redirect, NO install page, NO security-check page. Tapping "Turn on
    phone alerts" asks the phone/browser for notification permission and
@@ -22,6 +22,10 @@
     + '#awrNotifyPanel .small{font-size:12px;color:#52627d;margin-top:10px}'
     + '#awrNotifyPanel .noinstall{background:#eaf7ea;border:1px solid #7bb87b;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:700;color:#14532d}'
     + '#awrNotifyStatus{font-size:13px;font-weight:700;margin-top:10px}'
+    + '#awrNotifyPanel .success{text-align:center;padding:18px 6px}'
+    + '#awrNotifyPanel .success .tick{font-size:52px;line-height:1}'
+    + '#awrNotifyPanel .success h2{margin:10px 0 6px;font-size:26px;color:#14532d}'
+    + '#awrNotifyPanel .success p{margin:0}'
     + '#awrNotifyPanel a{color:#b3001b;font-weight:700}'
     + '@media(max-width:820px){#awrNotifyBtn{bottom:86px;padding:10px 14px;font-size:13px}#awrNotifyPanel{bottom:140px}}';
   var style = document.createElement('style');
@@ -67,6 +71,14 @@
     }).catch(function () {});
   }
 
+  var successTimer = null;
+  function showSuccess() {
+    panel.innerHTML = '<div class="success" role="status" aria-live="polite"><div class="tick">✅</div><h2>Successful</h2><p>Phone alerts are ON for this phone.</p></div>';
+    btn.textContent = '✅ Alerts ON';
+    clearTimeout(successTimer);
+    successTimer = setTimeout(function () { toggle(false); }, 1800);
+  }
+
   onBtn.addEventListener('click', function () {
     if (!('Notification' in window) || !('serviceWorker' in navigator)) {
       status.textContent = 'This browser cannot show phone alerts. Please use Chrome on Android, or subscribe to AWR TV on YouTube and turn on the bell.';
@@ -80,6 +92,7 @@
         onBtn.disabled = false;
         return null;
       }
+      showSuccess();
       return registerSW().then(function (reg) {
         var jobs = [];
         if ('periodicSync' in reg) {
@@ -95,11 +108,9 @@
             data: { url: '/#safest-legs' }
           });
         });
-      }).then(function () {
-        status.textContent = '✅ Alerts are ON for this phone. Stay on this site — nothing else to install or confirm.';
-        onBtn.textContent = '✅ Phone alerts are ON';
       });
     }).catch(function () {
+      if ('Notification' in window && Notification.permission === 'granted') return;
       status.textContent = 'Could not turn alerts on in this browser. Please try Chrome on Android, or use the AWR TV YouTube bell below.';
       onBtn.disabled = false;
     });
