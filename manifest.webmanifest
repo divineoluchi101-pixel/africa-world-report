@@ -7,21 +7,9 @@
  "theme_color": "#07122e",
  "icons": [
   {
-   "src": "/notification-icon.svg",
+   "src": "/awr-logo-spherical.svg?v=20261218-spherical-logo-v10",
    "sizes": "any",
    "type": "image/svg+xml",
-   "purpose": "any"
-  },
-  {
-   "src": "/favicon-192x192.png",
-   "sizes": "192x192",
-   "type": "image/png",
-   "purpose": "any"
-  },
-  {
-   "src": "/favicon-512x512.png",
-   "sizes": "512x512",
-   "type": "image/png",
    "purpose": "any"
   }
  ]
