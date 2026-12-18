@@ -1,4 +1,4 @@
-/* v11 PNG icon: OneSignal sends must use PNG spherical logo (notification-icon-256.png / dashboard upload), never SVG (Android shows A/bell). awr-sw.js rewrites showNotification icon/badge to embedded PNG. */
+/* v12 every-update: each feed.xml update alerts separately with its topic + exact link (awr-sw.js). OneSignal instant send per update is an autopilot step (see NOTES.md) — no API key in site code. v11 PNG icon: OneSignal sends must use PNG spherical logo (notification-icon-256.png / dashboard upload), never SVG (Android shows A/bell). awr-sw.js rewrites showNotification icon/badge to embedded PNG. */
 /* AWR free phone alerts (2026-12-18, v10 spherical logo + exact deep links + OneSignal instant push)
    Native browser notifications only — NO follow.it, NO email form, NO
    redirect, NO install page, NO security-check page. Tapping "Turn on
@@ -279,7 +279,16 @@
   // (Native alerts cannot be pushed remotely to other people's phones.)
   if ('Notification' in window && Notification.permission === 'granted') {
     registerSW().then(function (reg) {
-      if (reg.active) reg.active.postMessage({ type: 'awr-check-feed' });
+      if ('periodicSync' in reg) {
+        reg.periodicSync.register('awr-feed-check', { minInterval: 60 * 60 * 1000 }).catch(function () {});
+      }
+      function checkNow() {
+        var worker = reg.active || navigator.serviceWorker.controller;
+        if (worker) worker.postMessage({ type: 'awr-check-feed' });
+      }
+      checkNow();
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) checkNow(); });
+      setInterval(checkNow, 15 * 60 * 1000);
       var seen = null;
       try { seen = localStorage.getItem('awr-welcome-codes-date'); } catch (e) {}
       if (seen !== todayKey()) {
