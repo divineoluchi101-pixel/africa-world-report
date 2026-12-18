@@ -1,4 +1,4 @@
-/* AWR free phone alerts (2026-12-18, v5)
+/* AWR free phone alerts (2026-12-18, v6)
    Native browser notifications only — NO follow.it, NO email form, NO
    redirect, NO install page, NO security-check page. Tapping "Turn on
    phone alerts" asks the phone/browser for notification permission and
@@ -7,7 +7,12 @@
    depends on the phone/browser (Periodic Background Sync on installed
    Chrome/Android; otherwise checks when the site is opened). True instant
    push to every phone needs a free push-provider account (OneSignal App
-   ID from Joshua) — do not claim that until it is added. */
+   ID from Joshua) — do not claim that until it is added. Opt-in only:
+   new subscribers immediately get a welcome notification with today's
+   Safest Legs codes (read live from the homepage #safest-legs section,
+   so autopilot only has to keep that section current); existing opt-ins
+   get today's codes once when they next open the site. No mass or
+   unsolicited sending is possible or attempted. */
 (function () {
   if (document.getElementById('awrNotifyBtn')) return;
   var css = ''
@@ -26,6 +31,8 @@
     + '#awrNotifyPanel .success .tick{font-size:52px;line-height:1}'
     + '#awrNotifyPanel .success h2{margin:10px 0 6px;font-size:26px;color:#14532d}'
     + '#awrNotifyPanel .success p{margin:0}'
+    + '#awrNotifyPanel .codes{background:#062b1c;color:#fff;border-radius:12px;padding:10px 12px;margin-top:12px;font-size:14px;line-height:1.55}'
+    + '#awrNotifyPanel .codes b{color:#ffd84d}'
     + '#awrNotifyPanel a{color:#b3001b;font-weight:700}'
     + 'body.awr-subbar-on #awrNotifyBtn{bottom:calc(72px + env(safe-area-inset-bottom,0px))}'
     + 'body.awr-subbar-on #awrNotifyPanel{bottom:calc(126px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 148px)}'
@@ -83,24 +90,95 @@
   var status = panel.querySelector('#awrNotifyStatus');
   var onBtn = panel.querySelector('#awrNotifyOn');
 
+
+  function todayKey() {
+    try { return new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' }); }
+    catch (e) { return new Date().toISOString().slice(0, 10); }
+  }
+  function todayLabel() {
+    try {
+      return new Date().toLocaleDateString('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short', year: 'numeric' });
+    } catch (e) { return ''; }
+  }
+  // Read today's Safest Legs codes from the homepage so the welcome alert
+  // always carries the already-listed codes without hard-coding them here.
+  function fetchSafestCodes() {
+    return fetch('/?alerts=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.text(); })
+      .then(function (htmlText) {
+        var doc = new DOMParser().parseFromString(htmlText, 'text/html');
+        var sec = doc.getElementById('safest-legs');
+        if (!sec) return null;
+        var text = sec.textContent.replace(/\s+/g, ' ');
+        var m = text.match(/Safest 3\s*—\s*Bet9ja\s*([A-Za-z0-9]+)[\s\S]*?SportyBet\s*([A-Za-z0-9]+)[\s\S]*?BetKing\s*([A-Za-z0-9]+)/);
+        if (!m) return null;
+        var tag = sec.querySelector('.tag');
+        var dateText = tag ? tag.textContent.replace(/\s+/g, ' ').trim() : '';
+        return {
+          bet9ja: m[1], sportybet: m[2], betking: m[3],
+          dateText: dateText,
+          isToday: !dateText || dateText.indexOf(todayLabel()) !== -1
+        };
+      })
+      .catch(function () { return null; });
+  }
+  function codesLine(c) {
+    return 'Bet9ja ' + c.bet9ja + ' · SportyBet ' + c.sportybet + ' · BetKing ' + c.betking;
+  }
+  function welcomeNotification(reg, codes) {
+    var title = codes && codes.isToday ? "🎯 Today's Safest Legs codes" : 'Africa World Report alerts are ON 🔔';
+    var body = codes && codes.isToday
+      ? 'Safest 3 codes: ' + codesLine(codes) + '. Tap for the matches. Analysis only — no guaranteed win, 18+ only.'
+      : 'You will get AWR bulletin, trending and football Safest Legs alerts on this phone. Tap for today\u2019s Safest Legs.';
+    try { localStorage.setItem('awr-welcome-codes-date', todayKey()); } catch (e) {}
+    return reg.showNotification(title, {
+      body: body,
+      icon: '/favicon-192x192.png',
+      badge: '/favicon-192x192.png',
+      tag: 'awr-welcome-safest-' + todayKey(),
+      renotify: true,
+      data: { url: '/#safest-legs' }
+    });
+  }
+
   function registerSW() {
     if (!('serviceWorker' in navigator)) return Promise.reject(new Error('no-sw'));
     return navigator.serviceWorker.register('/awr-sw.js', { scope: '/' });
   }
 
-  // If permission was already granted, quietly check for a new item.
+  // Existing opt-ins only: check for a new item, and once a day show
+  // today's already-listed Safest Legs codes when they open the site.
+  // (Native alerts cannot be pushed remotely to other people's phones.)
   if ('Notification' in window && Notification.permission === 'granted') {
     registerSW().then(function (reg) {
       if (reg.active) reg.active.postMessage({ type: 'awr-check-feed' });
+      var seen = null;
+      try { seen = localStorage.getItem('awr-welcome-codes-date'); } catch (e) {}
+      if (seen !== todayKey()) {
+        return fetchSafestCodes().then(function (codes) {
+          if (codes && codes.isToday) return welcomeNotification(reg, codes);
+          return null;
+        });
+      }
+      return null;
     }).catch(function () {});
   }
 
   var successTimer = null;
   function showSuccess() {
-    panel.innerHTML = '<div class="success" role="status" aria-live="polite"><div class="tick">✅</div><h2>Successful</h2><p>Phone alerts are ON for this phone.</p></div>';
+    panel.innerHTML = '<div class="success" role="status" aria-live="polite"><div class="tick">✅</div><h2>Successful</h2><p>Phone alerts are ON for this phone.</p><div class="codes" id="awrWelcomeCodes">🎯 Loading today\u2019s Safest Legs codes\u2026</div><p class="small">Analysis only — no guaranteed win, 18+ only. <a href="/#safest-legs">See today\u2019s matches</a></p></div>';
     btn.textContent = '✅ Alerts ON';
     clearTimeout(successTimer);
-    successTimer = setTimeout(function () { toggle(false); }, 1800);
+    successTimer = setTimeout(function () { toggle(false); }, 9000);
+  }
+  function fillSuccessCodes(codes) {
+    var el = document.getElementById('awrWelcomeCodes');
+    if (!el) return;
+    if (codes && codes.isToday) {
+      el.innerHTML = '🎯 <b>Today\u2019s Safest Legs codes</b><br>' + codesLine(codes);
+    } else {
+      el.innerHTML = '🎯 <b>Today\u2019s Safest Legs</b><br>Tap the link below for the matches and codes.';
+    }
   }
 
   onBtn.addEventListener('click', function () {
@@ -123,13 +201,10 @@
           jobs.push(reg.periodicSync.register('awr-feed-check', { minInterval: 60 * 60 * 1000 }).catch(function () {}));
         }
         return Promise.all(jobs).then(function () { return navigator.serviceWorker.ready; }).then(function (ready) {
-          if (ready.active) ready.active.postMessage({ type: 'awr-check-feed', notifyFirst: true });
-          return ready.showNotification('Africa World Report alerts are ON 🔔', {
-            body: 'You will get AWR bulletin, trending and football Safest Legs alerts on this phone.',
-            icon: '/favicon-192x192.png',
-            badge: '/favicon-192x192.png',
-            tag: 'awr-alerts-on',
-            data: { url: '/#safest-legs' }
+          if (ready.active) ready.active.postMessage({ type: 'awr-check-feed' });
+          return fetchSafestCodes().then(function (codes) {
+            fillSuccessCodes(codes);
+            return welcomeNotification(ready, codes);
           });
         });
       });
