@@ -1,4 +1,4 @@
-/* AWR free phone alerts (2026-12-18, v4)
+/* AWR free phone alerts (2026-12-18, v5)
    Native browser notifications only — NO follow.it, NO email form, NO
    redirect, NO install page, NO security-check page. Tapping "Turn on
    phone alerts" asks the phone/browser for notification permission and
@@ -11,9 +11,9 @@
 (function () {
   if (document.getElementById('awrNotifyBtn')) return;
   var css = ''
-    + '#awrNotifyBtn{position:fixed;left:14px;bottom:74px;z-index:9998;background:linear-gradient(135deg,#d92323,#8f0f1d);color:#fff;border:2px solid #f5c542;border-radius:999px;padding:11px 16px;font:700 14px Arial,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:pointer}'
+    + '#awrNotifyBtn{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));transition:bottom .35s ease;z-index:9998;background:linear-gradient(135deg,#d92323,#8f0f1d);color:#fff;border:2px solid #f5c542;border-radius:999px;padding:11px 16px;font:700 14px Arial,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:pointer}'
     + '#awrNotifyBtn:hover{filter:brightness(1.12)}'
-    + '#awrNotifyPanel{position:fixed;left:14px;bottom:128px;max-height:calc(100dvh - 150px);overflow:auto;z-index:9999;width:min(340px,calc(100vw - 28px));background:#fffdf4;color:#10233f;border:2px solid #f5c542;border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.4);padding:18px;font-family:Arial,sans-serif}'
+    + '#awrNotifyPanel{position:fixed;left:14px;bottom:calc(68px + env(safe-area-inset-bottom,0px));transition:bottom .35s ease;max-height:calc(100dvh - 90px);overflow:auto;z-index:9999;width:min(340px,calc(100vw - 28px));background:#fffdf4;color:#10233f;border:2px solid #f5c542;border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.4);padding:18px;font-family:Arial,sans-serif}'
     + '#awrNotifyPanel h2{margin:0 28px 8px 0;font-size:19px;color:#0a2350}'
     + '#awrNotifyPanel p{margin:0 0 12px;font-size:14px;line-height:1.5}'
     + '#awrNotifyOn{width:100%;background:#d92323;color:#fff;border:0;border-radius:12px;padding:14px 16px;font-weight:800;font-size:15px;cursor:pointer}'
@@ -27,7 +27,10 @@
     + '#awrNotifyPanel .success h2{margin:10px 0 6px;font-size:26px;color:#14532d}'
     + '#awrNotifyPanel .success p{margin:0}'
     + '#awrNotifyPanel a{color:#b3001b;font-weight:700}'
-    + '@media(max-width:820px){#awrNotifyBtn{bottom:86px;padding:10px 14px;font-size:13px}#awrNotifyPanel{bottom:140px}}';
+    + 'body.awr-subbar-on #awrNotifyBtn{bottom:calc(72px + env(safe-area-inset-bottom,0px))}'
+    + 'body.awr-subbar-on #awrNotifyPanel{bottom:calc(126px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 148px)}'
+    + '@media(max-width:820px){#awrNotifyBtn{padding:10px 14px;font-size:13px}}'
+    + '@media(prefers-reduced-motion:reduce){#awrNotifyBtn,#awrNotifyPanel{transition:none}}';
   var style = document.createElement('style');
   style.textContent = css;
   document.head.appendChild(style);
@@ -55,6 +58,27 @@
     + '<p class="small">Your phone will ask “Allow notifications?” — tap Allow. You can turn alerts off anytime in your browser/site settings. Football codes are analysis only — no guaranteed win, 18+ only, never stake money you cannot afford to lose.</p>'
     + '<p class="small">More ways: <a href="/subscribe.html">how alerts work</a> · <a href="https://www.youtube.com/@AWRTVNews?sub_confirmation=1" target="_blank" rel="noopener">AWR TV YouTube bell</a> · <a href="/feed.xml">RSS feed</a></p>';
   document.body.appendChild(panel);
+
+  /* Joshua positioning (2026-12-18): Free alerts rests low at bottom-left;
+     when scrolling brings up the sticky "Subscribe to AWR TV — free" bar,
+     Free alerts moves upper, sitting just above that bar without covering
+     it, and drops back down when the bar hides. Customer Care (right) is
+     untouched. */
+  (function () {
+    var bar = document.querySelector('.sticky-sub');
+    if (!bar) return;
+    function syncBar() {
+      var on = bar.classList.contains('show') &&
+        window.getComputedStyle(bar).display !== 'none';
+      document.body.classList.toggle('awr-subbar-on', on);
+    }
+    if ('MutationObserver' in window) {
+      new MutationObserver(syncBar).observe(bar, { attributes: true, attributeFilter: ['class', 'style'] });
+    }
+    window.addEventListener('scroll', syncBar, { passive: true });
+    window.addEventListener('resize', syncBar);
+    syncBar();
+  })();
 
   var status = panel.querySelector('#awrNotifyStatus');
   var onBtn = panel.querySelector('#awrNotifyOn');
