@@ -1,3 +1,4 @@
+/* v24 article-home-arrow-back (Joshua 2026-12-18: notification opened the exact article, but after finishing there was no arrow to switch to the homepage, and left-edge swipe/back did not take him home): every /blog/*.html article carries a clear navy "← Back to Homepage" arrow at the top and a big red "← Finished? Back to Homepage" button at the bottom (static HTML, mobile + desktop; this script injects them on any future article missing them). Direct entries (notification tap, shared link, search — no same-site referrer) seed the homepage into history behind the article (replaceState '/' then pushState article URL), so the phone Back button / left-edge swipe returns to the homepage instead of exiting; a left-edge swipe fallback also goes home. Normal in-site navigation keeps natural back behaviour. Autopilot: new articles must include both arrows + v24 script. */
 /* v23 desktop-big-stack (Joshua 2026-12-18: Add us on Google / Alerts ON-Free alerts / Install too small on desktop; big on desktop >820px only, mobile <=820px exactly as before) + v22 center-install-sequence (Joshua 2026-12-18: once you open the site there should be a big button covering almost the middle telling you to install the app; sequence: big center Install first for first-time user, then big Turn on notification bell prompt follows): first-time/not-installed visitors (not standalone, no awr-app-installed flag, not snoozed, not /subscribe.html) get the Step 1 install panel auto-opened BIG in the centre ~1.2s after open (dim backdrop, spherical logo, huge Install button); dismissible via X/backdrop/Esc (1-day snooze) or Continue reading (3-day snooze) so reading is never blocked permanently; small bottom-left Install/Free alerts/Add-us buttons remain. Install success (prompt accepted/appinstalled/manual continue) closes centre Step 1 and Step 2 Turn on notifications opens BIG in the centre too (Allow -> Successful centre, auto-close); iPhone guide + denied guidance also centre. Already-installed flag + permission not granted -> big centre bell prompt instead of install. Standalone installed app: no install prompt ever, Step 2 centre on first app open if pending. Manual Free alerts tap still opens the small panel. */
 /* v21 deep-link-universal: notification tap always lands on that particular update — SW stamps awrTarget before showing (explicit url/launch, Safest/Football section, feed title match for homepage-only OneSignal sends), click handler resolves + re-asserts exact target over OneSignal's own homepage open (race fix), prefers installed standalone app window, page honours awr-deep-link messages + title-match fallback. Sender rule unchanged: Launch URL AND Additional Data url = exact article/section. */
 /* v19 red-unread-badge: red number on Free alerts button + unread list in panel + navigator.setAppBadge(count) for installed AWR TV News icon where supported (Android Chrome: OS dot while notification unread; in-app number always). Unread = new feed updates not yet opened; opening exact article/section or tapping its notification marks it read; Mark all read clears. First v19 run seeds latest 5 updates as unread (no old-story flood). */
@@ -89,6 +90,90 @@
   ['touchstart', 'wheel', 'keydown'].forEach(function (name) {
     window.addEventListener(name, cancelDeepLinkScroll, { passive: true });
   });
+
+  /* v24 article home arrow + back/swipe to homepage (see header). */
+  (function setupArticleHome() {
+    try {
+      var path = window.location.pathname;
+      /* Back/swipe landed on the seeded homepage entry (incl. bfcache
+         restore): load the real homepage now. */
+      if (window.history.state && window.history.state.awrHomeSeed &&
+          (path === '/' || path === '/index.html')) {
+        window.location.replace('/');
+        return;
+      }
+      var isArticle = /^\/blog\/[^/]+\.html$/.test(path) && path !== '/blog/index.html';
+      if (!isArticle || !document.body) return;
+
+      /* Visible arrows — inject only if the static HTML is missing them
+         (future articles), so there is never a duplicate. */
+      if (!document.querySelector('[data-awr-home-arrow="top"]')) {
+        var top = document.createElement('nav');
+        top.setAttribute('data-awr-home-arrow', 'top');
+        top.setAttribute('aria-label', 'Back to homepage');
+        top.style.cssText = 'max-width:820px;margin:0 auto;padding:14px 20px 0;box-sizing:border-box';
+        top.innerHTML = '<a href="/" aria-label="Back to Africa World Report homepage" style="display:inline-flex;align-items:center;gap:10px;background:#061631;color:#fff!important;text-decoration:none;font:700 17px/1.2 Arial,Helvetica,sans-serif;padding:13px 20px;border:3px solid #f2b705;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.18)"><span aria-hidden="true" style="font-size:24px;line-height:1">&#8592;</span> Back to Homepage</a>';
+        document.body.insertBefore(top, document.body.firstChild);
+      }
+      if (!document.querySelector('[data-awr-home-arrow="bottom"]')) {
+        var bottom = document.createElement('nav');
+        bottom.setAttribute('data-awr-home-arrow', 'bottom');
+        bottom.setAttribute('aria-label', 'Back to homepage');
+        bottom.style.cssText = 'max-width:820px;margin:26px auto 10px;padding:0 20px;box-sizing:border-box;text-align:center';
+        bottom.innerHTML = '<a href="/" aria-label="Finished reading? Back to Africa World Report homepage" style="display:flex;align-items:center;justify-content:center;gap:12px;background:#d90429;color:#fff!important;text-decoration:none;font:800 19px/1.25 Arial,Helvetica,sans-serif;padding:18px 22px;border:3px solid #f2b705;border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.2)"><span aria-hidden="true" style="font-size:28px;line-height:1">&#8592;</span> Finished? Back to Homepage</a><p style="margin:10px 0 0;font:400 14px/1.4 Arial,Helvetica,sans-serif;color:#444">Latest news, trending stories and today\'s football codes are on the homepage.</p>';
+        var footer = document.querySelector('footer');
+        if (footer && footer.parentNode) footer.parentNode.insertBefore(bottom, footer);
+        else document.body.appendChild(bottom);
+      }
+
+      /* Seed homepage behind the article on direct entry (notification
+         tap / shared link / search), so Back and the left-edge swipe
+         gesture return to the homepage instead of leaving the site.
+         In-site arrivals keep their natural previous page. */
+      var sameSiteReferrer = false;
+      try {
+        sameSiteReferrer = !!document.referrer &&
+          new URL(document.referrer).origin === window.location.origin;
+      } catch (e) {}
+      var alreadySeeded = !!(window.history.state && window.history.state.awrArticle);
+      if (!sameSiteReferrer && !alreadySeeded) {
+        var articleUrl = window.location.href;
+        window.history.replaceState({ awrHomeSeed: true }, '', '/');
+        window.history.pushState({ awrArticle: true, awrSeededHome: true }, '', articleUrl);
+      }
+      window.addEventListener('popstate', function (event) {
+        if (event.state && event.state.awrHomeSeed) window.location.replace('/');
+      });
+      window.addEventListener('pageshow', function () {
+        if (window.history.state && window.history.state.awrHomeSeed &&
+            (window.location.pathname === '/' || window.location.pathname === '/index.html')) {
+          window.location.replace('/');
+        }
+      });
+
+      /* Left-edge swipe fallback for installed-app windows where the
+         browser edge gesture is unavailable: a deliberate swipe starting
+         at the very left edge goes to the homepage. */
+      var swipeStartX = null, swipeStartY = null, swipeStartT = 0;
+      document.addEventListener('touchstart', function (event) {
+        var touch = event.changedTouches && event.changedTouches[0];
+        if (!touch) return;
+        swipeStartX = touch.clientX <= 28 ? touch.clientX : null;
+        swipeStartY = touch.clientY;
+        swipeStartT = Date.now();
+      }, { passive: true });
+      document.addEventListener('touchend', function (event) {
+        var touch = event.changedTouches && event.changedTouches[0];
+        if (!touch || swipeStartX === null) return;
+        var dx = touch.clientX - swipeStartX;
+        var dy = Math.abs(touch.clientY - swipeStartY);
+        swipeStartX = null;
+        if (dx > 80 && dy < 70 && Date.now() - swipeStartT < 700) {
+          window.location.href = '/';
+        }
+      }, { passive: true });
+    } catch (e) { /* arrows are static HTML; never break alerts */ }
+  })();
 
   if (document.getElementById('awrNotifyBtn')) return;
 
