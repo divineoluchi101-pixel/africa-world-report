@@ -15,8 +15,19 @@ try {
   var _awrShow = ServiceWorkerRegistration.prototype.showNotification;
   ServiceWorkerRegistration.prototype.showNotification = function (title, options) {
     options = options || {};
-    options.icon = AWR_ICON_PNG;
+    /* 2026-12-19 Joshua: morning notification arrived silent/Gmail-like,
+       logo missing, no pop-up. Data-URI icons are ignored by some Android
+       Chrome builds, so use the server-live spherical PNG URL; force
+       heads-up behaviour on every notification (incl. OneSignal pushes,
+       which previously inherited silent defaults). Phone channel settings
+       can still override sound/pop-up. */
+    options.icon = 'https://africaworldreport.com.ng/favicon-512x512.png';
     options.badge = AWR_BADGE_PNG;
+    options.requireInteraction = true;
+    options.renotify = true;
+    options.silent = false;
+    if (!options.vibrate) options.vibrate = [200, 100, 200];
+    if (!options.tag) options.tag = 'awr-' + Date.now();
     var selfReg = this;
     /* DEEP-LINK v21 (Joshua 2026-12-18: on other people's phones tapping a
        notification did not carry them to that particular update page).
