@@ -27,7 +27,16 @@ try {
     options.renotify = true;
     options.silent = false;
     if (!options.vibrate) options.vibrate = [200, 100, 200];
-    if (!options.tag) options.tag = 'awr-' + Date.now();
+    /* 2026-12-19 Joshua: no red number/dot on the AWR TV News app icon.
+       A reused tag makes Android REPLACE the previous tray notification
+       instead of stacking a new one, so the launcher badge/dot (Android
+       Chrome ignores numeric setAppBadge; the OS dot/count comes from
+       unread tray notifications) never builds up. Give every update its
+       own unique tag so each stays in the tray until tapped/dismissed.
+       Welcome-codes keeps its tag (not counted as unread). */
+    if (/^awr-welcome/.test(options.tag || '')) { /* keep */ }
+    else options.tag = (options.tag || 'awr-update') + '-' + Date.now() +
+      '-' + Math.floor(Math.random() * 1000000);
     var selfReg = this;
     /* DEEP-LINK v21 (Joshua 2026-12-18: on other people's phones tapping a
        notification did not carry them to that particular update page).

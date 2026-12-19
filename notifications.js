@@ -323,7 +323,7 @@
     + '#awrGooglePanel .gprimary{background:#4285f4;border-color:#4285f4;color:#fff;font-size:15px}'
     + '#awrGooglePanel .small{font-size:12px;color:#52627d}'
     + 'body.awr-subbar-on #awrGooglePanel{bottom:calc(230px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 252px)}'
-    + '#awrNotifyBtn .awrUnreadBadge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;margin-left:8px;border-radius:999px;background:#ff1a1a;color:#fff;border:2px solid #fff;font:900 13px Arial,sans-serif;line-height:1;vertical-align:middle;box-shadow:0 2px 8px rgba(0,0,0,.45)}'
+    + '#awrNotifyBtn .awrUnreadBadge{position:absolute;top:-11px;right:-9px;display:inline-flex;align-items:center;justify-content:center;min-width:27px;height:27px;padding:0 7px;border-radius:999px;background:#ff1a1a;color:#fff;border:2px solid #fff;font:900 14px Arial,sans-serif;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.5);z-index:2}'
     + '#awrUnreadBox{background:#fff1f1;border:2px solid #ff1a1a;border-radius:14px;padding:12px;margin:0 0 14px}'
     + '#awrUnreadBox h3{margin:0 0 8px;font-size:16px;color:#b3001b}'
     + '#awrUnreadBox ul{margin:0;padding:0;list-style:none}'
@@ -722,6 +722,15 @@
     }
     saveUnread();
     applyPageBadge();
+    /* In-app/task-switcher count: "(3) Africa World Report…" — Android
+       Chrome ignores numeric setAppBadge on the home-screen icon, so the
+       red number must always be visible inside the app itself. */
+    try {
+      var baseTitle = document.title.replace(/^\(\d+\+?\)\s*/, '');
+      document.title = unreadItems.length
+        ? '(' + (unreadItems.length > 99 ? '99+' : unreadItems.length) + ') ' + baseTitle
+        : baseTitle;
+    } catch (e) {}
   }
   function markUnreadRead(match) {
     var before = unreadItems.length;
