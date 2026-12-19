@@ -26,7 +26,7 @@
      alert lands on its exact article/update. The homepage is heavy and
      late-loading media can shift layout on mobile, so re-scroll to the
      hash target as the page settles (cancelled if the reader scrolls). */
-  var SAFEST_URL = 'https://africaworldreport.com.ng/#safest-legs';
+  var SAFEST_URL = 'https://africaworldreport.com.ng/?awr_go=safest-legs#safest-legs';
   var FOOTBALL_NEWS_URL = 'https://africaworldreport.com.ng/#football-news';
   function isSafestAlertText(text) {
     return /safest\s*legs|bet9ja|sportybet|betking/i.test(text || '');
@@ -64,9 +64,16 @@
     });
     return offset;
   }
+  function deepLinkId() {
+    try {
+      var go = new URLSearchParams(window.location.search).get('awr_go');
+      if (go) return go;
+    } catch (e) {}
+    return window.location.hash ? window.location.hash.slice(1) : '';
+  }
   function scrollToHashTarget() {
-    if (!window.location.hash) return;
-    var id = window.location.hash.slice(1);
+    var id = deepLinkId();
+    if (!id) return;
     try { id = decodeURIComponent(id); } catch (e) {}
     var el = document.getElementById(id);
     if (!el) return;
@@ -77,7 +84,7 @@
     catch (e) { window.scrollTo(0, Math.max(0, y)); }
   }
   function scheduleDeepLinkScroll() {
-    if (!window.location.hash) return;
+    if (!deepLinkId()) return;
     try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
     cancelDeepLinkScroll();
     [0, 80, 250, 600, 1200, 2200, 3600].forEach(function (delay) {

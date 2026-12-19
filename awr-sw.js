@@ -90,8 +90,9 @@ try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js')
 var CACHE = 'awr-alerts-v7-every-update-topic';
 var KEY = 'https://africaworldreport.com.ng/__awr_last_alert__';
 
-var SAFEST_URL = 'https://africaworldreport.com.ng/#safest-legs';
-var FOOTBALL_NEWS_URL = 'https://africaworldreport.com.ng/#football-news';
+/* 2026-12-19 deep-link fix: hash-only taps landed homepage-top on a reader phone (existing tab / OneSignal focus = fragment-only, no scroll). Query param forces real navigation; page scrolls to section then strips param. */
+var SAFEST_URL = 'https://africaworldreport.com.ng/?awr_go=safest-legs#safest-legs';
+var FOOTBALL_NEWS_URL = 'https://africaworldreport.com.ng/?awr_go=football-news#football-news';
 /* DEEP-LINK v21 universal routing. Root causes fixed: (1) our click
    handler raced OneSignal's own handler — we navigated one tab, then
    OneSignal opened/focused the homepage after us; (2) homepage-only
@@ -120,7 +121,9 @@ function isExactUrl(href) { return !!href && !isHomeUrl(href); }
 function alertUrl(item) {
   var title = (item && item.title) || '';
   var href = normalizeTarget((item && item.link) || '');
-  if (isExactUrl(href)) return href; /* exact article/section link always wins */
+  if (/#safest-legs$/.test(href)) return SAFEST_URL;
+  if (/#football-news$/.test(href)) return FOOTBALL_NEWS_URL;
+  if (isExactUrl(href)) return href; /* exact article link always wins */
   if (/safest\s*legs|bet9ja|sportybet|betking/i.test(title)) return SAFEST_URL;
   if (/football\s+news/i.test(title)) return FOOTBALL_NEWS_URL;
   return href;
@@ -272,7 +275,7 @@ function openExactRepeated(url) {
         var anySameOrigin = list.some(function (c) { return clientRank(c, url) >= 0; });
         var atTarget = list.some(function (c) { return samePage(c.url, url); });
         if (idx === 0 || focusedWrong || !anySameOrigin) {
-          return openExact(url, idx >= 1 || !anySameOrigin);
+          return openExact(url, true);
         }
         if (atTarget) return openExact(url, false);
         return null;
