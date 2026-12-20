@@ -363,7 +363,7 @@
   btn.type = 'button';
   btn.setAttribute('aria-haspopup', 'dialog');
   btn.setAttribute('aria-expanded', 'false');
-  btn.textContent = '🔔 Free alerts';
+  btn.innerHTML = '<svg width="1em" height="1em" style="vertical-align:-.12em" aria-hidden="true"><use href="/icons.svg#bell"/></svg> Free alerts';
   document.body.appendChild(btn);
 
   var panel = document.createElement('div');
@@ -378,7 +378,7 @@
     + '<h2 style="text-align:center">Turn on notifications</h2>'
     + '<p style="text-align:center">Get every AWR TV News update on this phone — free, no spam, turn off anytime.</p>'
     + '<ul class="benefits"><li>Daily bulletin &amp; breaking trending stories</li><li>Football news &amp; Safest Legs codes (18+, analysis only)</li><li>Each alert opens that exact story — never just the homepage</li></ul>'
-    + '<button id="awrNotifyOn" type="button">🔔 Turn on notifications</button>'
+    + '<button id="awrNotifyOn" type="button"><svg width="1em" height="1em" style="vertical-align:-.12em" aria-hidden="true"><use href="/icons.svg#bell"/></svg> Turn on notifications</button>'
     + '<button id="awrNotifyLater" type="button">Not now</button>'
     + '<p id="awrNotifyStatus" role="status" aria-live="polite"></p>'
     + '<p class="small">Your phone will ask “Allow notifications?” — tap Allow. You can turn alerts off anytime in your browser/site settings. Football codes are analysis only — no guaranteed win, 18+ only, never stake money you cannot afford to lose.</p>'
@@ -411,15 +411,15 @@
   googlePanel.innerHTML = ''
     + '<button id="awrGoogleClose" type="button" aria-label="Close">×</button>'
     + '<img class="applogo" src="/awr-logo-spherical.svg?v=20261218-spherical-logo-v10" alt="AWR TV News logo">'
-    + '<h2 style="text-align:center">Add us on Google ⭐</h2>'
+    + '<h2 style="text-align:center">Add us on Google <svg width="1em" height="1em" style="vertical-align:-.12em" aria-hidden="true"><use href="/icons.svg#star"/></svg></h2>'
     + '<p style="text-align:center">Google now calls this <strong>Favorites</strong>. Tap below, then tick/add <strong>Africa World Report</strong> if Google shows it — AWR can then appear more in your Google Top Stories &amp; Search.</p>'
-    + '<a class="gopt gprimary" href="https://www.google.com/preferences/favorites?q=africaworldreport.com.ng" target="_blank" rel="noopener">⭐ Add on Google Favorites</a>'
-    + '<p class="small">If Google shows “No results”, Google has not listed us in Favorites yet — Google adds sites itself, there is no sign-up form. No wahala: follow us free these working ways meanwhile 👇</p>'
-    + '<button class="gopt" id="awrGoogleAlerts" type="button">🔔 Turn on Free alerts</button>'
-    + '<button class="gopt" id="awrGoogleInstall" type="button">📲 Install AWR TV News app</button>'
-    + '<a class="gopt" href="https://www.google.com/search?q=site%3Aafricaworldreport.com.ng+Africa+World+Report" target="_blank" rel="noopener">🔎 Find us on Google Search</a>'
-    + '<a class="gopt" href="https://www.youtube.com/@AWRTVNews?sub_confirmation=1" target="_blank" rel="noopener">▶️ AWR TV YouTube — subscribe + bell</a>'
-    + '<a class="gopt" href="/feed.xml">📰 RSS daily headlines feed</a>';
+    + '<a class="gopt gprimary" href="https://www.google.com/preferences/favorites?q=africaworldreport.com.ng" target="_blank" rel="noopener"><svg width="1em" height="1em" style="vertical-align:-.12em" aria-hidden="true"><use href="/icons.svg#star"/></svg> Add on Google Favorites</a>'
+    + '<p class="small">If Google shows “No results”, Google has not listed us in Favorites yet — Google adds sites itself, there is no sign-up form. No wahala: follow us free these working ways meanwhile <svg width="1em" height="1em" style="vertical-align:-.12em" aria-hidden="true"><use href="/icons.svg#down"/></svg></p>'
+    + '<button class="gopt" id="awrGoogleAlerts" type="button"><svg width="1em" height="1em" style="vertical-align:-.12em" aria-hidden="true"><use href="/icons.svg#bell"/></svg> Turn on Free alerts</button>'
+    + '<button class="gopt" id="awrGoogleInstall" type="button"><svg width="1em" height="1em" style="vertical-align:-.12em" aria-hidden="true"><use href="/icons.svg#phone"/></svg> Install AWR TV News app</button>'
+    + '<a class="gopt" href="https://www.google.com/search?q=site%3Aafricaworldreport.com.ng+Africa+World+Report" target="_blank" rel="noopener"><svg width="1em" height="1em" style="vertical-align:-.12em" aria-hidden="true"><use href="/icons.svg#search"/></svg> Find us on Google Search</a>'
+    + '<a class="gopt" href="https://www.youtube.com/@AWRTVNews?sub_confirmation=1" target="_blank" rel="noopener">▶ AWR TV YouTube — subscribe + bell</a>'
+    + '<a class="gopt" href="/feed.xml"><svg width="1em" height="1em" style="vertical-align:-.12em" aria-hidden="true"><use href="/icons.svg#news"/></svg> RSS daily headlines feed</a>';
   document.body.appendChild(googlePanel);
   function setGoogleOpen(open) {
     googlePanel.hidden = !open;
@@ -507,7 +507,7 @@
       installBtn.type = 'button';
       installBtn.setAttribute('aria-haspopup', 'dialog');
       installBtn.setAttribute('aria-expanded', 'false');
-      installBtn.innerHTML = '<img src="/awr-logo-spherical.svg?v=20261218-spherical-logo-v10" alt="">📲 Install AWR TV News app';
+      installBtn.innerHTML = '<img src="/awr-logo-spherical.svg?v=20261218-spherical-logo-v10" alt=""><svg width="1em" height="1em" style="vertical-align:-.12em" aria-hidden="true"><use href="/icons.svg#phone"/></svg> Install AWR TV News app';
       document.body.appendChild(installBtn);
       installPanel = document.createElement('div');
       installPanel.id = 'awrInstallPanel';
@@ -520,7 +520,7 @@
         + '<div style="text-align:center"><span style="display:inline-block;background:#0a2350;color:#ffd84d;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px">Step 1 of 2 · Install</span></div>'
         + '<h2 style="text-align:center">AWR TV News</h2>'
         + '<p style="text-align:center">Install the free AWR TV News web app on your phone — daily bulletin, trending stories and football, one tap from your home screen. No app store, no payment. Next, we’ll turn on notifications.</p>'
-        + '<button id="awrInstallNow" type="button">📲 Install app now</button>'
+        + '<button id="awrInstallNow" type="button"><svg width="1em" height="1em" style="vertical-align:-.12em" aria-hidden="true"><use href="/icons.svg#phone"/></svg> Install app now</button>'
         + '<button id="awrInstallContinue" type="button" hidden>I’ve installed it — continue</button>'
         + '<button id="awrInstallLater" type="button">Continue reading</button>'
         + '<p class="small" id="awrInstallHelp">' + (isIOS
@@ -705,8 +705,8 @@
   function renderUnread() {
     unreadItems = unreadItems.filter(function (i) { return i && i.key && readKeys.indexOf(i.key) === -1; })
       .sort(function (a, b) { return (b.when || 0) - (a.when || 0); }).slice(0, 99);
-    var label = btn.dataset.label || '🔔 Free alerts';
-    btn.innerHTML = escHtml(label) + (unreadItems.length
+    var label = btn.dataset.label || 'Free alerts';
+    btn.innerHTML = (label === 'Alerts ON' ? '<svg width="1em" height="1em" style="vertical-align:-.12em" aria-hidden="true"><use href="/icons.svg#check-badge"/></svg>' : '<svg width="1em" height="1em" style="vertical-align:-.12em" aria-hidden="true"><use href="/icons.svg#bell"/></svg>') + ' ' + escHtml(label) + (unreadItems.length
       ? '<span class="awrUnreadBadge" aria-hidden="true">' + (unreadItems.length > 99 ? '99+' : unreadItems.length) + '</span>' : '');
     btn.setAttribute('aria-label', label + (unreadItems.length
       ? ' — ' + unreadItems.length + ' unread update' + (unreadItems.length === 1 ? '' : 's') : ''));
@@ -718,7 +718,7 @@
         box.id = 'awrUnreadBox';
         panel.insertBefore(box, panel.firstChild ? panel.firstChild.nextSibling : null);
       }
-      box.innerHTML = '<h3>🔴 ' + unreadItems.length + ' unread update' + (unreadItems.length === 1 ? '' : 's') + '</h3><ul>'
+      box.innerHTML = '<h3><svg width="1em" height="1em" style="vertical-align:-.12em" aria-hidden="true"><use href="/icons.svg#dot"/></svg> ' + unreadItems.length + ' unread update' + (unreadItems.length === 1 ? '' : 's') + '</h3><ul>'
         + unreadItems.slice(0, 10).map(function (i) {
             return '<li><a href="' + escHtml(i.url || '/') + '" data-awr-unread-key="' + escHtml(i.key) + '">'
               + escHtml(i.title || 'AWR TV News update') + '</a></li>';
@@ -816,7 +816,7 @@
         syncUnreadToSW();
       }).catch(function () {});
   }
-  btn.dataset.label = ('Notification' in window && Notification.permission === 'granted') ? '✅ Alerts ON' : '🔔 Free alerts';
+  btn.dataset.label = ('Notification' in window && Notification.permission === 'granted') ? 'Alerts ON' : 'Free alerts';
   renderUnread();
   markCurrentPageRead();
   checkUnreadFeed();
@@ -906,7 +906,7 @@
     var st = document.getElementById('awrNotifyStatus');
     var b = document.getElementById('awrNotifyOn');
     if (b) { b.textContent = 'Open the AWR TV News app icon'; b.disabled = true; }
-    if (st) st.textContent = '✅ Installed. Now open AWR TV News from your home screen — “Turn on notifications” will pop up there. Tap it and choose Allow.';
+    if (st) st.textContent = 'Installed. Now open AWR TV News from your home screen — “Turn on notifications” will pop up there. Tap it and choose Allow.';
     openNotifyPanel(false, true);
   }
   function showDeniedGuidance() {
@@ -957,7 +957,7 @@
     return 'Bet9ja ' + c.bet9ja + ' · SportyBet ' + c.sportybet + ' · BetKing ' + c.betking;
   }
   function welcomeNotification(reg, codes) {
-    var title = codes && codes.isToday ? "🎯 Today's Safest Legs codes" : 'Africa World Report alerts are ON';
+    var title = codes && codes.isToday ? "Today's Safest Legs codes" : 'Africa World Report alerts are ON';
     var body = codes && codes.isToday
       ? 'Safest 3 codes: ' + codesLine(codes) + '. Tap for the matches. Analysis only — no guaranteed win, 18+ only.'
       : 'You will get AWR bulletin, trending and football Safest Legs alerts on this phone. Tap for today\u2019s Safest Legs.';
@@ -1014,8 +1014,8 @@
 
   var successTimer = null;
   function showSuccess() {
-    panel.innerHTML = '<div class="success" role="status" aria-live="polite"><div class="tick">✅</div><h2>Successful</h2><p>Phone alerts are ON for this phone.</p><div class="codes" id="awrWelcomeCodes">🎯 Loading today\u2019s Safest Legs codes\u2026</div><p class="small">Analysis only — no guaranteed win, 18+ only. <a href="https://africaworldreport.com.ng/#safest-legs">See today\u2019s matches</a></p></div>';
-    btn.dataset.label = '✅ Alerts ON';
+    panel.innerHTML = '<div class="success" role="status" aria-live="polite"><div class="tick"><svg width="1em" height="1em" style="vertical-align:-.12em" aria-hidden="true"><use href="/icons.svg#check-badge"/></svg></div><h2>Successful</h2><p>Phone alerts are ON for this phone.</p><div class="codes" id="awrWelcomeCodes"><svg width="1em" height="1em" style="vertical-align:-.12em" aria-hidden="true"><use href="/icons.svg#target"/></svg> Loading today\u2019s Safest Legs codes\u2026</div><p class="small">Analysis only — no guaranteed win, 18+ only. <a href="https://africaworldreport.com.ng/#safest-legs">See today\u2019s matches</a></p></div>';
+    btn.dataset.label = 'Alerts ON';
     renderUnread();
     lsSet('awr-notif-after-install', 'done');
     clearTimeout(successTimer);
@@ -1025,9 +1025,9 @@
     var el = document.getElementById('awrWelcomeCodes');
     if (!el) return;
     if (codes && codes.isToday) {
-      el.innerHTML = '🎯 <b>Today\u2019s Safest Legs codes</b><br>' + codesLine(codes);
+      el.innerHTML = '<svg width="1em" height="1em" style="vertical-align:-.12em" aria-hidden="true"><use href="/icons.svg#target"/></svg> <b>Today\u2019s Safest Legs codes</b><br>' + codesLine(codes);
     } else {
-      el.innerHTML = '🎯 <b>Today\u2019s Safest Legs</b><br>Tap the link below for the matches and codes.';
+      el.innerHTML = '<svg width="1em" height="1em" style="vertical-align:-.12em" aria-hidden="true"><use href="/icons.svg#target"/></svg> <b>Today\u2019s Safest Legs</b><br>Tap the link below for the matches and codes.';
     }
   }
 
