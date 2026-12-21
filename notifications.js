@@ -614,6 +614,9 @@
     window.addEventListener('beforeinstallprompt', function (e) {
       e.preventDefault();
       deferredPrompt = e;
+      /* Prompt firing proves NOT installed: clear any stale flag left by
+         an old shortcut/uninstall so Install UI shows again. */
+      try { localStorage.removeItem('awr-app-installed'); } catch (err) {}
     });
     window.addEventListener('appinstalled', function () {
       deferredPrompt = null;
