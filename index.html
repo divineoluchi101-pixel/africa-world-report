@@ -1081,7 +1081,7 @@ footer .fine{border-top:1px solid rgba(255,255,255,.14);margin-top:28px;padding-
   <div class="globe-wrap" aria-hidden="true"><div class="globe-lite"></div></div>
   <div class="actions">
     <a class="btn btn-sub" href="https://www.youtube.com/@AWRTVNews?sub_confirmation=1" target="_blank" rel="noopener">▶ Subscribe on YouTube</a>
-    <a class="btn btn-ghost" href="#watch">Watch today's bulletin</a>
+    <a class="btn btn-ghost" href="#today-bulletin">Watch today's bulletin</a>
   </div>
 </div></header>
 
@@ -1115,13 +1115,18 @@ footer .fine{border-top:1px solid rgba(255,255,255,.14);margin-top:28px;padding-
 </div>
 
 <main>
+<section id="today-bulletin" aria-label="Today's AWR TV bulletin with Helen Sarah" style="background:linear-gradient(160deg,#030b1c,#0a2350 60%,#7f0d0d 140%);color:#fff;padding:18px 0 22px;border-bottom:3px solid #f2b705"><div class="wrap">
+<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between;margin-bottom:12px"><h2 style="margin:0;font-size:clamp(1.5rem,4vw,2.3rem);line-height:1.15"><span class="live-dot" aria-hidden="true"></span> Today's Bulletin 21 — Helen Sarah</h2><span style="color:#ffd84d;font-weight:bold">Monday 21 December 2026 · AWR TV</span></div>
+<div style="position:relative;max-width:1100px;margin:0 auto;aspect-ratio:16/9;background:#000;border-radius:18px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45)">
+<iframe id="topBulletin" title="AWR TV Bulletin 21 with Helen Sarah — Monday 21 December 2026" src="https://www.youtube-nocookie.com/embed/EA2vFmLFcmg?autoplay=1&mute=1&playsinline=1&rel=0&enablejsapi=1" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>
+<button type="button" id="topUnmute" style="position:absolute;left:14px;bottom:14px;z-index:2;background:#b3001b;color:#fff;border:2px solid #ffd84d;border-radius:999px;padding:11px 20px;font-size:16px;font-weight:bold;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.5)">Tap for sound</button>
+</div>
+<div style="max-width:1100px;margin:12px auto 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span style="color:#e8f1ff">Playing now at the top — tap <b>Tap for sound</b> to hear Helen, or use the player controls.</span><a class="btn btn-gold" href="https://youtu.be/EA2vFmLFcmg" target="_blank" rel="noopener">▶ Watch on YouTube</a></div>
+</div></section>
+<script>(function(){var b=document.getElementById("topUnmute"),f=document.getElementById("topBulletin");if(!b||!f)return;b.addEventListener("click",function(){try{["unMute","playVideo"].forEach(function(fn){f.contentWindow.postMessage(JSON.stringify({event:"command",func:fn,args:[]}),"*")});f.contentWindow.postMessage(JSON.stringify({event:"command",func:"setVolume",args:[100]}),"*")}catch(e){}b.textContent="Sound on";setTimeout(function(){b.style.display="none"},1200)});})();</script>
 <section class="hero"><div class="wrap"><div class="hero-grid">
   <div class="hero-main">
   <article class="lead">
-    <figure class="lead-photo">
-      <img src="awrimg:4" srcset="awrimg:4 800w, awrimg:5 1600w" sizes="(max-width:860px) 100vw, 760px" width="1600" height="900" alt="Helen Sarah in red presenting AWR TV Bulletin 21 from the studio, face fully in frame" fetchpriority="high" decoding="async">
-      <figcaption><span class="live-dot" aria-hidden="true"></span>Helen Sarah · Bulletin 21 · AWR TV Studio</figcaption>
-    </figure>
     <div class="body">
       <span class="tag">Lead Story · Nigeria</span>
       <h1>Accord Backs Tinubu — Will 3.2 Million Members Deliver 2027?</h1>
@@ -1651,21 +1656,22 @@ Al Hilal win (at Al Riyadh, 15:45 WAT) · Benfica win (at Rio Ave, 19:45 WAT) ·
   <div class="watch-grid">
     <div class="now">
       <div class="video-frame">
-        <button class="video-facade" type="button" id="videoFacade" aria-label="Play the AWR TV Bulletin 20 video"><img loading="lazy" decoding="async" src="img/bulletin-20-2026-12-20.svg" alt="Helen Sarah in magenta presenting Bulletin 20: Tinubu cancels Kano trip over harmattan"><span class="vf-play"><svg width="32" height="32" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span><span class="vf-label">▶ Watch Bulletin 20</span></button>
+        <button class="video-facade" type="button" id="videoFacade" aria-label="Play the AWR TV Bulletin 21 video"><img loading="lazy" decoding="async" src="https://i.ytimg.com/vi/EA2vFmLFcmg/hqdefault.jpg" alt="Helen Sarah presenting AWR TV Bulletin 21"><span class="vf-play"><svg width="32" height="32" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span><span class="vf-label">▶ Watch Bulletin 21</span></button>
       </div>
-      <h3>Bulletin No. 20 — Sunday, 20 December 2026</h3>
-      <p>Tinubu aborts Kano trip over harmattan, Shettima stands in · Festac explosion damages 42 cars · Sowore ₦500,000 wage promise · Kukah at 50 years a priest · UN extends DR Congo peacekeepers · Japan defence plan · Davido Big 3 tour dream. Presented by Helen Sarah.</p>
+      <h3>Bulletin No. 21 — Monday, 21 December 2026</h3>
+      <p>Accord backs Tinubu for 2027 · Festac probe · Lagos SSG · NNPC aircraft donation · Bukavu collapse · Ebola trial · Wizkid wins three awards. All 12 stories, presented by Helen Sarah.</p>
       <div class="share-row">
         <span>Share this bulletin:</span>
-        <a class="share-btn" style="background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.3)" href="https://t.me/share/url?url=https%3A%2F%2Fyoutu.be%2FNC9YYwH_nkA&text=AWR%20TV%20Bulletin%2020%20%E2%80%94%20Tinubu%20aborts%20Kano%20trip%20over%20harmattan" target="_blank" rel="noopener">Telegram</a>
-        <a class="share-btn" style="background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.3)" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fyoutu.be%2FNC9YYwH_nkA" target="_blank" rel="noopener">Facebook</a>
-        <a class="share-btn" style="background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.3)" href="https://twitter.com/intent/tweet?text=AWR%20TV%20Bulletin%2020%20%E2%80%94%20today%27s%20Nigeria%2C%20Africa%20%26%20world%20news&url=https%3A%2F%2Fyoutu.be%2FNC9YYwH_nkA" target="_blank" rel="noopener">X</a>
-        <button class="share-btn" type="button" data-copy="https://youtu.be/NC9YYwH_nkA" style="background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.3)">Copy video link</button>
+        <a class="share-btn" style="background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.3)" href="https://t.me/share/url?url=https%3A%2F%2Fyoutu.be%2FEA2vFmLFcmg&text=AWR%20TV%20Bulletin%2021%20%E2%80%94%20Accord%20backs%20Tinubu" target="_blank" rel="noopener">Telegram</a>
+        <a class="share-btn" style="background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.3)" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fyoutu.be%2FEA2vFmLFcmg" target="_blank" rel="noopener">Facebook</a>
+        <a class="share-btn" style="background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.3)" href="https://twitter.com/intent/tweet?text=AWR%20TV%20Bulletin%2021%20%E2%80%94%20today%27s%20Nigeria%2C%20Africa%20%26%20world%20news&url=https%3A%2F%2Fyoutu.be%2FEA2vFmLFcmg" target="_blank" rel="noopener">X</a>
+        <button class="share-btn" type="button" data-copy="https://youtu.be/EA2vFmLFcmg" style="background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.3)">Copy video link</button>
       </div>
     </div>
     <div class="playlist">
-      <a class="pl-item" href="https://youtu.be/NC9YYwH_nkA" target="_blank" rel="noopener"><span class="num">20</span><span><h4>Bulletin 20 — Today</h4><p>Sun 20 Dec 2026 · Tinubu aborts Kano trip over harmattan</p></span></a>
-      <a class="pl-item" href="https://youtu.be/YTDyuEP4cR0" target="_blank" rel="noopener"><span class="num">19</span><span><h4>Bulletin 19 — Yesterday</h4><p>Sat 19 Dec 2026 · Ondo governor barred from 2028</p></span></a>
+      <a class="pl-item" href="https://youtu.be/EA2vFmLFcmg" target="_blank" rel="noopener"><span class="num">21</span><span><h4>Bulletin 21 — Today</h4><p>Mon 21 Dec 2026 · Accord backs Tinubu</p></span></a>
+      <a class="pl-item" href="https://youtu.be/NC9YYwH_nkA" target="_blank" rel="noopener"><span class="num">20</span><span><h4>Bulletin 20 — Yesterday</h4><p>Sun 20 Dec 2026 · Tinubu aborts Kano trip over harmattan</p></span></a>
+      <a class="pl-item" href="https://youtu.be/YTDyuEP4cR0" target="_blank" rel="noopener"><span class="num">19</span><span><h4>Bulletin 19 — Archive</h4><p>Sat 19 Dec 2026 · Ondo governor barred from 2028</p></span></a>
       <a class="pl-item" href="https://youtu.be/Hiq3iXWujBI" target="_blank" rel="noopener"><span class="num">18</span><span><h4>Bulletin 18 — Archive</h4><p>Fri 18 Dec 2026 · Grid down again</p></span></a>
       <a class="pl-item" href="https://youtu.be/lhoNFnSMG7g" target="_blank" rel="noopener"><span class="num">17</span><span><h4>Bulletin 17 — Archive</h4><p>Thu 17 Dec 2026 · Grid collapses to 0.5MW</p></span></a>
       <a class="pl-item" href="https://youtu.be/hAKhAT0ns8s" target="_blank" rel="noopener"><span class="num">16</span><span><h4>Bulletin 16 — Archive</h4><p>Wed 16 Dec 2026 · INEC 100.68 million voters</p></span></a>
@@ -1777,7 +1783,7 @@ Al Hilal win (at Al Riyadh, 15:45 WAT) · Benfica win (at Rio Ave, 19:45 WAT) ·
     </div>
     <div>
       <h4>Watch</h4>
-      <a href="https://youtu.be/NC9YYwH_nkA" target="_blank" rel="noopener">Bulletin 20 — today</a>
+      <a href="https://youtu.be/EA2vFmLFcmg" target="_blank" rel="noopener">Bulletin 20 — today</a>
       <a href="https://youtu.be/YTDyuEP4cR0" target="_blank" rel="noopener">Bulletin 19 — yesterday</a>
       <a href="https://youtu.be/Hiq3iXWujBI" target="_blank" rel="noopener">Bulletin 18 — archive</a>
       <a href="https://www.youtube.com/watch?v=pKnzytnZ6Os" target="_blank" rel="noopener">Bulletin 11 — archive</a>
@@ -1836,7 +1842,7 @@ var ARTICLES = [{id:"bulletin20-kano",cat:"Nigeria",date:"Sun 20 Dec 2026",title
   sum:"Shettima stands in at the rally, inaugurations and rail commissionings. ADC alleges politics; APC dismisses it. Helen Sarah leads Bulletin 20.",
   body:["President Tinubu aborted his Kano trip on Saturday on the advice of the Presidential Air Fleet commander, after harmattan disrupted northern flights. Vice President Shettima represented him at the APC rally, six project inaugurations, over \u20a620bn agric empowerment and the rail commissionings.",
         "The ADC alleged the weather was an excuse to avoid a hostile reception; the APC dismissed that claim. Weather or politics? Watch Bulletin 20 and tell us."],
-  src:"Bulletin 20, Sun 20 Dec 2026. Sources: State House, Punch, Premium Times, Channels TV, TheCable. Full story: /blog/awr-bulletin-20-nigeria-africa-world-news-20-december-2026.html",url:"https://youtu.be/NC9YYwH_nkA"},
+  src:"Bulletin 20, Sun 20 Dec 2026. Sources: State House, Punch, Premium Times, Channels TV, TheCable. Full story: /blog/awr-bulletin-20-nigeria-africa-world-news-20-december-2026.html",url:"https://youtu.be/EA2vFmLFcmg"},
  {id:"burna-scuffle17",cat:"Trending",title:"Burna Boy night-scuffle clip NOT VERIFIED — share as fact or wait for proof?",big:"NOT VERIFIED", sum:"No bottle hit, no bouncer hit, no gun taken and no shooting seen. Date and place unconfirmed; no official or Burna Boy response yet.", body:["Viral captions claim a bottle, a gun and shooting — that is their claim, not our finding.","Our check: NOT VERIFIED. Should people share this as fact, or wait for proof? Tell us."], src:"Trending desk, Thu 17 Dec 2026. Full story: /blog/burna-boy-night-scuffle-clip-not-verified-17-december-2026.html",url:"/blog/burna-boy-night-scuffle-clip-not-verified-17-december-2026.html"}, {id:"coke-warning17",cat:"Trending",title:"WARNING: Fake Coca-Cola Canada job form on WhatsApp — do not fill it",big:"Job scam warning", sum:"Coke Canada automatic reply: we do NOT recruit via WhatsApp, Instagram or other social media. Never send passport, photo or bank details, and never pay.", body:["A fake Coca-Cola Canada job form is circulating on WhatsApp. Do not fill it, and warn family and friends.","Real jobs are only at careers.cokeonena.com/canada. Have you received this form? Tell us."], src:"Warning desk, Thu 17 Dec 2026. Full story: /blog/fake-coca-cola-canada-whatsapp-job-form-warning-17-december-2026.html",url:"/blog/fake-coca-cola-canada-whatsapp-job-form-warning-17-december-2026.html"}, {id:"bulletin17-grid",cat:"Nigeria",title:"Grid collapses to 0.5MW — has light returned in your area?",big:"Grid collapses again", sum:"Generation crashed to 0.50MW on Wednesday; Tinubu signed the ₦66.45tn budget. Helen Sarah leads Bulletin 17.", body:["Two Ughelli 330kV lines tripped and generation fell from about 2,831MW to 0.50MW by 2:00pm.","Restoration was gradual through the evening and the cause is under investigation. Has light returned where you live?"], src:"Bulletin 17, Thu 17 Dec 2026. Full story: /blog/awr-bulletin-17-nigeria-africa-world-news-17-december-2026.html",url:"https://youtu.be/Hiq3iXWujBI"}, {id:"football17",cat:"Sport",title:"Africa gets 9 World Cup slots — can Super Eagles return in 2030?",big:"9 World Cup slots", sum:"FIFA approved nine direct African slots plus two play-off places; Sundowns lost 2–0 to PSG.", body:["With Morocco hosts, eight direct places remain open plus two play-offs — up to eleven African teams.","Yesterday Safest Legs safest 3 all won. Read today's honest analysis. 18+, never stake money you cannot afford to lose."], src:"Football News, Thu 17 Dec 2026. Full story: /blog/football-news-today-17-december-2026.html",url:"https://www.youtube.com/@AWRTVNews"}, {id:"trending17",cat:"Trending",title:"Yul Edochie bus comedy, Abuja soldiers claim, Burna Boy at Elumelu home",big:"Trending today", sum:"Three viral videos explained — the Abuja soldiers allegation is NOT verified.", body:["Yul Edochie's Lagos bus skit is comedy gold; Burna Boy visited Tony Elumelu's Lagos home.","The Abuja face-off claim has no official statement yet. Who made you laugh most?"], src:"Trending desk, Thu 17 Dec 2026. Full story: /blog/yul-edochie-abuja-soldiers-burna-boy-elumelu-trending-17-december-2026.html",url:"https://www.youtube.com/@AWRTVNews"}, 
  {id:"bulletin16-inec",cat:"Nigeria",title:"INEC 100.68 million voters — trust the register without a fresh audit?",big:"100.68m voters",
   sum:"INEC presented its final register for 2027 and rejected a fresh audit. Helen Sarah leads Bulletin 16.",
@@ -2061,8 +2067,8 @@ render();
   facade.addEventListener("focus", warm);
   facade.addEventListener("click", function(){
     var f = document.createElement("iframe");
-    f.src = "https://www.youtube-nocookie.com/embed/NC9YYwH_nkA?autoplay=1&rel=0";
-    f.title = "AWR TV Bulletin 20 — Sunday 20 December 2026";
+    f.src = "https://www.youtube-nocookie.com/embed/EA2vFmLFcmg?autoplay=1&rel=0";
+    f.title = "AWR TV Bulletin 21 — Monday 21 December 2026";
     f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
     f.allowFullscreen = true;
     facade.replaceWith(f);
