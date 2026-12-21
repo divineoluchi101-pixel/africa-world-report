@@ -854,6 +854,18 @@ body[data-awr-view="mobile"] #awr-blog{width:100%;max-width:100%;margin-left:0;m
 body[data-awr-view="mobile"] #latest .grid{grid-template-columns:1fr!important}
 body[data-awr-view="mobile"] .side>a.side-card{display:block!important}
 body[data-awr-view="mobile"] .side>a.side-card>img{width:100%!important;height:auto!important}
+</style><style id="awr-big-boxes-v5">/* Joshua 2026-12-21: Comedy/Tutorials/Shop-Deals + audit all small image boxes - enlarge like Latest */
+#channels .wrap,#shop .wrap,#blog-articles .wrap,#world .wrap,#trending .wrap{max-width:1320px}
+#channels .grid,#shop .grid,#blog-articles .grid,#world .grid,#trending .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr))!important;gap:22px!important}
+.card .thumb{height:auto!important;aspect-ratio:16/9;background:#061631}
+.card .thumb img.ph{object-fit:contain!important;object-position:center}
+.card .body{padding:20px 22px 22px!important}.card h3{font-size:1.32rem!important;line-height:1.25!important}.card p{font-size:1.02rem!important;line-height:1.5!important}
+.prod .prod-img{width:100%!important;height:auto!important;aspect-ratio:16/9;object-fit:contain!important;object-position:center;background:#061631;display:block}
+.prod .body,.prod .pad{padding:20px 22px 22px!important}.prod h3{font-size:1.32rem!important}.prod p{font-size:1.02rem!important;line-height:1.5!important}
+.chan .thumb,.short .thumb{height:auto!important;aspect-ratio:16/9;background:#061631}
+.chan img.ph,.short img.ph{object-fit:contain!important;object-position:center}
+@media(max-width:860px){#channels .grid,#shop .grid,#blog-articles .grid,#world .grid,#trending .grid{grid-template-columns:1fr!important}}
+body[data-awr-view="mobile"] #channels .grid,body[data-awr-view="mobile"] #shop .grid,body[data-awr-view="mobile"] #blog-articles .grid,body[data-awr-view="mobile"] #world .grid,body[data-awr-view="mobile"] #trending .grid{grid-template-columns:1fr!important}
 </style></head>
 <body>
 <style>
