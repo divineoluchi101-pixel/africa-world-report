@@ -1,7 +1,7 @@
 {
  "name": "AWR TV News",
  "short_name": "AWR TV News",
- "description": "Africa World Report \u2014 AWR TV News: daily bulletin, trending stories, football and Safest Legs.",
+ "description": "Africa World Report — AWR TV News: daily bulletin, trending stories, football and Safest Legs.",
  "id": "/",
  "start_url": "/?source=pwa",
  "scope": "/",
@@ -17,6 +17,24 @@
  ],
  "icons": [
   {
+   "src": "/awr-app-icon-christmas.svg",
+   "sizes": "512x512",
+   "type": "image/svg+xml",
+   "purpose": "maskable"
+  },
+  {
+   "src": "/awr-app-icon-christmas.svg",
+   "sizes": "512x512",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  },
+  {
+   "src": "/awr-app-icon-christmas.svg",
+   "sizes": "192x192",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  },
+  {
    "src": "/favicon-512x512.png",
    "sizes": "512x512",
    "type": "image/png",
@@ -27,12 +45,6 @@
    "sizes": "192x192",
    "type": "image/png",
    "purpose": "any"
-  },
-  {
-   "src": "/maskable-icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "maskable"
   }
  ],
  "shortcuts": [
