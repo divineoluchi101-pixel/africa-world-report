@@ -977,7 +977,57 @@
 
   function registerSW() {
     if (!('serviceWorker' in navigator)) return Promise.reject(new Error('no-sw'));
-    return navigator.serviceWorker.register('/awr-sw.js', { scope: '/' });
+    /* AUTO-UPDATE (Joshua 2026-12-24: nobody should uninstall/reinstall for
+       the Christmas icon or any update): updateViaCache 'none' so the SW
+       script is always revalidated, explicit reg.update() on load, on
+       refocus, on reconnect and every 30 min while open; a waiting worker
+       is told to skipWaiting; when the new worker takes control the page
+       reloads once (immediately if hidden/standalone, else on next
+       refocus) so the fresh manifest/icon links are encountered without
+       any reinstall. Chrome still controls the home-screen WebAPK icon
+       itself: it re-checks the manifest about once a day on app launch /
+       site visit and re-mints in the background (app closed, charging,
+       Wi-Fi); a big icon change may ask the user to confirm in-app. */
+    return navigator.serviceWorker.register('/awr-sw.js', { scope: '/', updateViaCache: 'none' }).then(function (reg) {
+      function checkUpdate() { try { reg.update(); } catch (e) {} }
+      checkUpdate();
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) checkUpdate(); });
+      window.addEventListener('online', checkUpdate);
+      setInterval(checkUpdate, 30 * 60 * 1000);
+      reg.addEventListener('updatefound', function () {
+        var w = reg.installing;
+        if (!w) return;
+        w.addEventListener('statechange', function () {
+          if (w.state === 'installed' && navigator.serviceWorker.controller) {
+            try { w.postMessage({ type: 'awr-skip-waiting' }); } catch (e) {}
+          }
+        });
+      });
+      if (reg.waiting && navigator.serviceWorker.controller) {
+        try { reg.waiting.postMessage({ type: 'awr-skip-waiting' }); } catch (e) {}
+      }
+      return reg;
+    });
+  }
+  if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+    var awrReloadedForUpdate = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (awrReloadedForUpdate) return;
+      var standalone = false;
+      try { standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; } catch (e) {}
+      if (document.hidden || standalone) {
+        awrReloadedForUpdate = true;
+        window.location.reload();
+      } else {
+        document.addEventListener('visibilitychange', function onVis() {
+          if (!document.hidden && !awrReloadedForUpdate) {
+            awrReloadedForUpdate = true;
+            document.removeEventListener('visibilitychange', onVis);
+            window.location.reload();
+          }
+        });
+      }
+    });
   }
   /* v20 install fix (Joshua installed but could not find the app): register
      the service worker on page load, not only after alerts opt-in, so

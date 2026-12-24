@@ -1,4 +1,4 @@
-/* AWR phone alerts service worker (2026-12-18)
+/* AWR phone alerts service worker (2026-12-18; auto-update v20261224-xmas-auto1: skipWaiting+clients.claim, page checks reg.update() on load/refocus/online/30min, manifest Christmas icon auto-updates via Chrome WebAPK check — no reinstall)
    No third-party redirect/install/security page: alerts are native browser
    notifications. Checks /feed.xml for a newer item than last seen and shows
    a notification. Background checks use Periodic Background Sync where the
@@ -457,6 +457,7 @@ self.addEventListener('sync', function (e) {
 });
 self.addEventListener('message', function (e) {
   if (!e.data) return;
+  if (e.data.type === 'awr-skip-waiting') { self.skipWaiting(); return; }
   if (e.data.type === 'awr-check-feed') e.waitUntil(checkFeed(!!e.data.notifyFirst));
   else if (e.data.type === 'awr-get-unread') {
     e.waitUntil(readUnread().then(function (items) {

@@ -8,7 +8,7 @@
  "display": "standalone",
  "orientation": "portrait",
  "background_color": "#07122e",
- "theme_color": "#07122e",
+ "theme_color": "#081736",
  "lang": "en-NG",
  "categories": [
   "news",
@@ -17,33 +17,21 @@
  ],
  "icons": [
   {
-   "src": "/awr-app-icon-christmas.svg",
+   "src": "/awr-app-icon-christmas.svg?v=20261224-xmas-auto1",
    "sizes": "512x512",
    "type": "image/svg+xml",
    "purpose": "maskable"
   },
   {
-   "src": "/awr-app-icon-christmas.svg",
+   "src": "/awr-app-icon-christmas.svg?v=20261224-xmas-auto1",
    "sizes": "512x512",
    "type": "image/svg+xml",
    "purpose": "any"
   },
   {
-   "src": "/awr-app-icon-christmas.svg",
+   "src": "/awr-app-icon-christmas.svg?v=20261224-xmas-auto1",
    "sizes": "192x192",
    "type": "image/svg+xml",
-   "purpose": "any"
-  },
-  {
-   "src": "/favicon-512x512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "any"
-  },
-  {
-   "src": "/favicon-192x192.png",
-   "sizes": "192x192",
-   "type": "image/png",
    "purpose": "any"
   }
  ],
@@ -51,17 +39,38 @@
   {
    "name": "Latest News",
    "url": "/?source=pwa-shortcut",
-   "description": "Latest Africa World Report headlines"
+   "description": "Latest Africa World Report headlines",
+   "icons": [
+    {
+     "src": "/awr-app-icon-christmas.svg?v=20261224-xmas-auto1",
+     "sizes": "192x192",
+     "type": "image/svg+xml"
+    }
+   ]
   },
   {
    "name": "Trending",
    "url": "/trending.html?source=pwa-shortcut",
-   "description": "Trending stories"
+   "description": "Trending stories",
+   "icons": [
+    {
+     "src": "/awr-app-icon-christmas.svg?v=20261224-xmas-auto1",
+     "sizes": "192x192",
+     "type": "image/svg+xml"
+    }
+   ]
   },
   {
    "name": "Free Alerts",
    "url": "/subscribe.html?source=pwa-shortcut",
-   "description": "Install and turn on free alerts"
+   "description": "Install and turn on free alerts",
+   "icons": [
+    {
+     "src": "/awr-app-icon-christmas.svg?v=20261224-xmas-auto1",
+     "sizes": "192x192",
+     "type": "image/svg+xml"
+    }
+   ]
   }
  ],
  "prefer_related_applications": false
