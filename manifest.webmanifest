@@ -29,9 +29,9 @@
    "purpose": "any"
   },
   {
-   "src": "/awr-app-icon-v3.svg",
-   "sizes": "any",
-   "type": "image/svg+xml",
+   "src": "/maskable-icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
    "purpose": "maskable"
   }
  ],
