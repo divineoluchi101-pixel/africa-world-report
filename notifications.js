@@ -1152,3 +1152,57 @@
   panel.querySelector('#awrNotifyClose').addEventListener('click', function () { lsSet('awr-notif-snooze-until', String(Date.now() + 24 * 60 * 60 * 1000)); toggle(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') toggle(false); });
 })();
+
+/* v27 adaptive-video-frame (Joshua 2027-01-02): frame adapts automatically —
+   portrait (Shorts/trending) video gets an exactly fitted 9:16 portrait frame
+   that fits the phone screen; landscape bulletin/article video keeps 16:9.
+   No stretch, no crop distortion (object-fit:contain where an image is shown).
+   Autopilot: new pages use notifications.js?v=20270102-adaptive-video-frame-v27-free-alerts. */
+(function(){
+  var css=[
+    '#trending .short{aspect-ratio:9/16;min-height:0!important;height:auto}',
+    '#trending .short img.ph{object-fit:contain!important;object-position:center;background:#061631}',
+    'iframe.awr-portrait-video,video.awr-portrait-video{display:block;width:min(100%,420px,calc((100dvh - 120px)*0.5625));max-width:100%;aspect-ratio:9/16;height:auto;margin-inline:auto;border:0}',
+    'iframe.awr-landscape-video,video.awr-landscape-video{display:block;width:100%;max-width:100%;aspect-ratio:16/9;height:auto;margin-inline:auto;border:0}',
+    'img.hero.awr-portrait-hero{display:block;width:min(100%,420px,calc((100dvh - 120px)*0.5625));height:auto;object-fit:contain;margin-inline:auto}',
+    'img.hero.awr-landscape-hero{display:block;width:100%;height:auto;object-fit:contain}'
+  ].join('');
+  var st=document.createElement('style');st.id='awr-adaptive-video-frame';st.textContent=css;
+  (document.head||document.documentElement).appendChild(st);
+  function shortsIds(){
+    var ids={};
+    document.querySelectorAll('a[href*="youtube.com/shorts/"],a[href*="youtube-nocookie.com/shorts/"]').forEach(function(a){
+      var m=(a.href||'').match(/\/shorts\/([\w-]+)/);if(m)ids[m[1]]=1;
+    });return ids;
+  }
+  function fit(){
+    var ids=shortsIds();
+    document.querySelectorAll('iframe,video').forEach(function(el){
+      if(el.id==='topBulletin')return; /* homepage bulletin: landscape player, untouched */
+      if(window.getComputedStyle(el).position==='absolute')return;
+      var portrait=false,src=el.src||el.getAttribute('src')||'';
+      if(el.tagName==='VIDEO'&&el.videoWidth&&el.videoHeight)portrait=el.videoHeight>el.videoWidth;
+      else if(/\/shorts\//.test(src)||el.dataset.orientation==='portrait')portrait=true;
+      else{var m=src.match(/\/embed\/([\w-]+)/);if(m&&ids[m[1]])portrait=true;}
+      el.classList.toggle('awr-portrait-video',portrait);
+      el.classList.toggle('awr-landscape-video',!portrait);
+      var p=el.parentElement;
+      for(var i=0;p&&i<3;i++,p=p.parentElement){
+        if(p.style&&/9\s*\/\s*16/.test(p.style.aspectRatio||'')){
+          p.style.width='min(100%,420px,calc((100dvh - 120px)*0.5625))';
+          p.style.marginInline='auto';break;
+        }
+      }
+    });
+    document.querySelectorAll('img.hero').forEach(function(img){
+      var w=img.naturalWidth||+img.getAttribute('width')||0,h=img.naturalHeight||+img.getAttribute('height')||0;
+      if(!w||!h)return;
+      img.classList.toggle('awr-portrait-hero',h>w);
+      img.classList.toggle('awr-landscape-hero',h<=w);
+    });
+  }
+  fit();
+  document.querySelectorAll('video').forEach(function(v){v.addEventListener('loadedmetadata',fit);});
+  document.querySelectorAll('img.hero').forEach(function(img){if(!img.complete)img.addEventListener('load',fit);});
+  if(window.MutationObserver)new MutationObserver(fit).observe(document.body,{childList:true,subtree:true});
+})();
